@@ -4,21 +4,22 @@ import { useNames } from "../common/names";
 import { coinText } from "./coins";
 import { effectName } from "./util";
 
+const NO_EVENTS: PlayEvent[] = [];
+
 /** One-line description of a play event, for the log and undo toasts. */
-export function useEventText(sheet: Sheet, events: PlayEvent[] = [], build?: Build) {
+export function useEventText(sheet: Sheet, events: PlayEvent[] = NO_EVENTS, build?: Build) {
   const n = useNames();
   const { t, l, engine } = n;
-  const entityName = useCallback((id: string) => l(engine.reg.get(id)?.name ?? id, { mono: true }), [engine, l]);
   /** Items can be gone from the sheet by the time the log shows them: look the key up in the add events too. */
   const itemName = useCallback(
     (key: string) => {
       const it = sheet.items.find((i) => i.key === key);
-      if (it) return entityName(it.item);
+      if (it) return n.entity(it.item, true);
       const added = events.find((x): x is Extract<PlayEvent, { type: "item.add" }> => x.type === "item.add" && x.key === key);
       // granted kit keys look like "background:sage/item:dagger#1"
-      return entityName(added?.item ?? build?.inventory.find((i) => i.key === key)?.item ?? key.split("/").pop()!.replace(/#\d+$/, ""));
+      return n.entity(added?.item ?? build?.inventory.find((i) => i.key === key)?.item ?? key.split("/").pop()!.replace(/#\d+$/, ""), true);
     },
-    [sheet, events, build, entityName],
+    [sheet, events, build, n],
   );
   return useCallback(
     (e: PlayEvent): string => {
@@ -48,7 +49,7 @@ export function useEventText(sheet: Sheet, events: PlayEvent[] = [], build?: Bui
         case "move":
           return e.feet >= 0 ? t("log.move", { n: e.feet }) : t("log.moveBack", { n: -e.feet });
         case "item.add":
-          return t("log.itemAdd", { name: entityName(e.item), n: e.qty });
+          return t("log.itemAdd", { name: n.entity(e.item, true), n: e.qty });
         case "item.qty":
           return t(e.delta >= 0 ? "log.itemMore" : "log.itemLess", { name: itemName(e.key), n: Math.abs(e.delta) });
         case "item.remove":
@@ -56,12 +57,9 @@ export function useEventText(sheet: Sheet, events: PlayEvent[] = [], build?: Bui
         case "item.equip":
           return t(e.equipped ? "log.equip" : "log.unequip", { name: itemName(e.key) });
         case "trade":
-          return t(e.side === "buy" ? "log.buy" : "log.sell", { name: entityName(e.item), n: e.qty, coins: coinText(t, e.delta, true) });
+          return t(e.side === "buy" ? "log.buy" : "log.sell", { name: n.entity(e.item, true), n: e.qty, coins: coinText(t, e.delta, true) });
         case "currency":
-          return Object.entries(e.delta)
-            .filter(([, v]) => v)
-            .map(([k, v]) => `${v! > 0 ? "+" : ""}${v} ${t(`coin.${k}`)}`)
-            .join(" ");
+          return coinText(t, e.delta, true);
         case "action.use": {
           const a = sheet.actions.find((x) => x.id === e.action);
           const name = a ? l(a.name, { mono: true }) : e.action.startsWith("item:") ? itemName(e.action.slice(5)) : e.action.split("#").pop()!;
@@ -91,6 +89,6 @@ export function useEventText(sheet: Sheet, events: PlayEvent[] = [], build?: Bui
           return t("common.undone");
       }
     },
-    [sheet, t, l, n, engine, entityName, itemName],
+    [sheet, t, l, n, engine, itemName],
   );
 }

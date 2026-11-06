@@ -169,8 +169,9 @@ function EffectRow() {
   const { character, engine, sheet, state, push } = usePlay();
   const [pick, setPick] = useState(false);
   const [config, setConfig] = useState(false);
+  const buffs = quickBuffs(character, engine.reg, sheet);
   // buffs with a switch show as that switch, not again as a chip
-  const switched = new Set(quickBuffs(character, engine.reg, sheet).map((b) => b.effect));
+  const switched = new Set(buffs.map((b) => b.effect));
   const groups = groupEffects(state.effects).filter((g) => !switched.has(g.effect.effect));
   const conc = state.concentration;
   return (
@@ -184,7 +185,7 @@ function EffectRow() {
           </button>
         </span>
       )}
-      <QuickBuffChips onConfigure={() => setConfig(true)} />
+      <QuickBuffChips list={buffs} onConfigure={() => setConfig(true)} />
       <AnimatePresence initial={false}>
         {groups
           // a concentration marker for a spell is already shown by the concentration pill
@@ -244,7 +245,7 @@ function EffectRow() {
         <Plus size={12} /> {groups.length || conc ? "" : switched.size ? t("buffs.addCondition") : t("sheet.addEffect")}
       </button>
       <EffectPicker open={pick} onOpenChange={setPick} />
-      <BuffConfigSheet open={config} onClose={() => setConfig(false)} />
+      <BuffConfigSheet list={buffs} open={config} onClose={() => setConfig(false)} />
     </div>
   );
 }

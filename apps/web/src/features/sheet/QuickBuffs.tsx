@@ -10,15 +10,14 @@ import { Switch } from "../../ui/Field";
 import { namedGlyph } from "../../ui/glyphs";
 import { Sheet } from "../../ui/Sheet";
 import { RichText } from "../terms/RichText";
-import { buffEffects, quickBuffs, suggestedBuffs, type QuickBuff } from "./buffs";
+import { buffEffects, suggestedBuffs, type QuickBuff } from "./buffs";
 import { usePlay } from "./play";
 
 /** One tap on, one tap off: the buffs this character keeps reaching for (Bless, Rage, Hunter's Mark...). */
-export function QuickBuffChips({ onConfigure }: { onConfigure: () => void }) {
+export function QuickBuffChips({ list, onConfigure }: { list: QuickBuff[]; onConfigure: () => void }) {
   const t = useT();
   const l = useL();
-  const { character, engine, sheet, state, push } = usePlay();
-  const list = quickBuffs(character, engine.reg, sheet);
+  const { engine, state, push } = usePlay();
   const toggle = (b: QuickBuff) => {
     haptic(8);
     if (state.effects.some((e) => e.effect === b.effect)) push({ type: "effect.remove", effect: b.effect });
@@ -56,12 +55,20 @@ export function QuickBuffChips({ onConfigure }: { onConfigure: () => void }) {
 }
 
 /** Which buffs get a switch on this sheet, in what order, and which ones stay on through rests. */
-export function BuffConfigSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function BuffConfigSheet({ list, open, onClose }: { list: QuickBuff[]; open: boolean; onClose: () => void }) {
+  const t = useT();
+  return (
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={t("buffs.title")} width="md">
+      <BuffConfig list={list} />
+    </Sheet>
+  );
+}
+
+function BuffConfig({ list }: { list: QuickBuff[] }) {
   const t = useT();
   const l = useL();
   const update = useCharacters((s) => s.update);
   const { character, engine, sheet, state, push } = usePlay();
-  const list = quickBuffs(character, engine.reg, sheet);
   const suggested = suggestedBuffs(engine.reg, sheet);
   const chosen = new Set(list.map((b) => b.effect));
   const rest = buffEffects(engine.reg)
@@ -83,70 +90,68 @@ export function BuffConfigSheet({ open, onClose }: { open: boolean; onClose: () 
   };
 
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={t("buffs.title")} width="md">
-      <div className="space-y-5">
-        <p className="text-sm text-ink-2">{t("buffs.hint")}</p>
-        <section>
-          <h3 className="mb-1.5 text-[11px] font-semibold tracking-wider text-ink-3 uppercase">{t("buffs.onSheet")}</h3>
-          {list.length ? (
-            <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
-              {list.map((b, i) => {
-                const ent = engine.reg.get(b.effect)!;
-                const Icon = namedGlyph("icon" in ent ? ent.icon : undefined);
-                return (
-                  <div key={b.effect} className="bg-surface/50 px-3 py-2">
-                    <div className="flex items-center gap-2">
-                      <Icon size={15} className="shrink-0 text-good" />
-                      <span className="min-w-0 flex-1 truncate text-sm text-ink">{l(ent.name, { mono: true })}</span>
-                      <Button variant="ghost" size="icon-sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t("buffs.up")}>
-                        <ArrowUp size={15} />
-                      </Button>
-                      <Button variant="ghost" size="icon-sm" disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label={t("buffs.down")}>
-                        <ArrowDown size={15} />
-                      </Button>
-                      <Button variant="ghost" size="icon-sm" onClick={() => save(list.filter((x) => x.effect !== b.effect))} aria-label={t("common.remove")}>
-                        <X size={15} />
-                      </Button>
-                    </div>
-                    {ent.text && <RichText text={ent.summary ?? ent.text} selfId={ent.id} className="block text-xs leading-relaxed text-ink-3" />}
-                    <Switch checked={!!b.persistent} onChange={(v) => setPersistent(b, v)} label={<span className="text-sm">{t("buffs.persistent")}</span>} hint={t("buffs.persistentHint")} />
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="rounded-xl border border-dashed border-line px-3 py-3 text-center text-xs text-ink-3">{t("buffs.empty")}</p>
-          )}
-        </section>
-        <section>
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <h3 className="text-[11px] font-semibold tracking-wider text-ink-3 uppercase">{t("buffs.more")}</h3>
-            {character.meta.quickBuffs && (
-              <Button variant="ghost" size="sm" onClick={() => save(undefined)}>
-                {t("buffs.reset")}
-              </Button>
-            )}
-          </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {rest.map((e) => {
-              const Icon = namedGlyph(e.icon);
+    <div className="space-y-5">
+      <p className="text-sm text-ink-2">{t("buffs.hint")}</p>
+      <section>
+        <h3 className="mb-1.5 text-[11px] font-semibold tracking-wider text-ink-3 uppercase">{t("buffs.onSheet")}</h3>
+        {list.length ? (
+          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+            {list.map((b, i) => {
+              const ent = engine.reg.get(b.effect)!;
+              const Icon = namedGlyph("icon" in ent ? ent.icon : undefined);
               return (
-                <button key={e.id} type="button" onClick={() => save([...list, { effect: e.id }])} className="flex min-w-0 items-start gap-2 rounded-xl border border-line bg-surface/60 p-2.5 text-left transition-colors hover:border-good/50">
-                  <Icon size={15} className="mt-0.5 shrink-0 text-good" />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5">
-                      <span className="truncate text-sm text-ink">{l(e.name, { mono: true })}</span>
-                      {suggested.includes(e.id) && <span className="shrink-0 rounded-full bg-accent/15 px-1.5 text-[10px] text-accent">{t("buffs.suggested")}</span>}
-                    </span>
-                    <span className="line-clamp-2 text-[11px] leading-snug text-ink-3">{l(e.summary ?? e.text, { mono: true })}</span>
-                  </span>
-                  <Plus size={15} className="mt-0.5 shrink-0 text-ink-3" />
-                </button>
+                <div key={b.effect} className="bg-surface/50 px-3 py-2">
+                  <div className="flex items-center gap-2">
+                    <Icon size={15} className="shrink-0 text-good" />
+                    <span className="min-w-0 flex-1 truncate text-sm text-ink">{l(ent.name, { mono: true })}</span>
+                    <Button variant="ghost" size="icon-sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t("buffs.up")}>
+                      <ArrowUp size={15} />
+                    </Button>
+                    <Button variant="ghost" size="icon-sm" disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label={t("buffs.down")}>
+                      <ArrowDown size={15} />
+                    </Button>
+                    <Button variant="ghost" size="icon-sm" onClick={() => save(list.filter((x) => x.effect !== b.effect))} aria-label={t("common.remove")}>
+                      <X size={15} />
+                    </Button>
+                  </div>
+                  {ent.text && <RichText text={ent.summary ?? ent.text} selfId={ent.id} className="block text-xs leading-relaxed text-ink-3" />}
+                  <Switch checked={!!b.persistent} onChange={(v) => setPersistent(b, v)} label={<span className="text-sm">{t("buffs.persistent")}</span>} hint={t("buffs.persistentHint")} />
+                </div>
               );
             })}
           </div>
-        </section>
-      </div>
-    </Sheet>
+        ) : (
+          <p className="rounded-xl border border-dashed border-line px-3 py-3 text-center text-xs text-ink-3">{t("buffs.empty")}</p>
+        )}
+      </section>
+      <section>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <h3 className="text-[11px] font-semibold tracking-wider text-ink-3 uppercase">{t("buffs.more")}</h3>
+          {character.meta.quickBuffs && (
+            <Button variant="ghost" size="sm" onClick={() => save(undefined)}>
+              {t("buffs.reset")}
+            </Button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {rest.map((e) => {
+            const Icon = namedGlyph(e.icon);
+            return (
+              <button key={e.id} type="button" onClick={() => save([...list, { effect: e.id }])} className="flex min-w-0 items-start gap-2 rounded-xl border border-line bg-surface/60 p-2.5 text-left transition-colors hover:border-good/50">
+                <Icon size={15} className="mt-0.5 shrink-0 text-good" />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <span className="truncate text-sm text-ink">{l(e.name, { mono: true })}</span>
+                    {suggested.includes(e.id) && <span className="shrink-0 rounded-full bg-accent/15 px-1.5 text-[10px] text-accent">{t("buffs.suggested")}</span>}
+                  </span>
+                  <span className="line-clamp-2 text-[11px] leading-snug text-ink-3">{l(e.summary ?? e.text, { mono: true })}</span>
+                </span>
+                <Plus size={15} className="mt-0.5 shrink-0 text-ink-3" />
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    </div>
   );
 }

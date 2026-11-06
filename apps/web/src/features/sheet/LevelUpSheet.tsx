@@ -226,7 +226,7 @@ function GainsBody({ diff, level }: { diff: SheetDiff; level: number }) {
 function GainsFooter({ onDone, onCancel, level }: { onDone: () => void; onCancel: () => void; level: number }) {
   const t = useT();
   const { engine, character } = usePlay();
-  const open = engine.evaluate(character.build).sheet.choices.filter((c) => c.remaining > 0).length;
+  const open = useMemo(() => engine.evaluate(character.build).sheet.choices.filter((c) => c.remaining > 0).length, [engine, character.build]);
   const done = useOnce(level, onDone);
   return (
     <div className="space-y-2">
