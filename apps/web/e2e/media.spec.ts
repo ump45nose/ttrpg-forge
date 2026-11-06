@@ -18,7 +18,7 @@ async function paintPng(page: Page, w = 1024, h = 1536): Promise<string> {
       x.beginPath();
       x.arc(w / 2, h * 0.28, w * 0.18, 0, 7);
       x.fill();
-      return c.toDataURL("image/png").split(",")[1];
+      return c.toDataURL("image/png").split(",")[1]!;
     },
     { w, h },
   );
