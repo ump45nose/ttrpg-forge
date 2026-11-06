@@ -1,3 +1,4 @@
+import { HOST_API_VERSION, type PluginBlock } from "@forge/plugin-api";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Check, ChevronDown, ChevronUp, Download, FileJson, Package, Puzzle, Scale, Trash2, Wand2 } from "lucide-react";
 import { motion } from "motion/react";
@@ -27,11 +28,18 @@ export function SettingsPage() {
   const navigate = useNavigate();
   useHostRevision();
   const themes = host.get("themes");
+  const plugins = host.list();
   const packs = usePacks();
   const fileRef = useRef<HTMLInputElement>(null);
   const characters = useCharacters((x) => x.byId);
   const engine = useEngine();
   const ordered = orderedPacks(packs.packs);
+  const blockedText = (b: PluginBlock, range: string) => {
+    if (b.reason === "engine") return t("plugins.blocked.engine", { range, version: HOST_API_VERSION });
+    const dep = plugins.find((x) => x.plugin.manifest.id === b.id)?.plugin.manifest.name;
+    const name = dep ? l(dep, { mono: true }) : b.id;
+    return b.reason === "missing" ? t("plugins.blocked.missing", { name }) : b.reason === "cycle" ? t("plugins.blocked.cycle", { name }) : t("plugins.blocked.requires", { name });
+  };
 
   return (
     <div className="mx-auto min-h-dvh max-w-2xl px-4 pb-24 sm:px-6">
@@ -189,26 +197,32 @@ export function SettingsPage() {
 
       <Section title={t("settings.plugins")} icon={<Puzzle size={16} />}>
         <div className="space-y-2">
-          {host.list().map(({ plugin, enabled }) => (
+          {plugins.map(({ plugin, enabled, blocked }) => (
             <Row
               key={plugin.manifest.id}
               title={l(plugin.manifest.name)}
               meta={plugin.manifest.description ? `${l(plugin.manifest.description, { mono: true })} · v${plugin.manifest.version}` : `${plugin.manifest.id} · v${plugin.manifest.version}`}
+              note={blocked && blockedText(blocked, plugin.manifest.engine)}
               badge={
                 plugin.manifest.builtin && plugin.manifest.kind === "data" ? (
                   <Chip tone="accent">{t("settings.builtin")}</Chip>
                 ) : (
                   <Switch
                     checked={enabled}
+                    disabled={!!blocked}
                     onChange={(v) => {
                       if (v) host.enable(plugin.manifest.id);
                       else host.disable(plugin.manifest.id);
-                      const disabled = new Set(s.disabledPlugins);
-                      if (v) disabled.delete(plugin.manifest.id);
-                      else disabled.add(plugin.manifest.id);
-                      s.set({ disabledPlugins: [...disabled] });
+                      // the host turns requirements on and dependents off along with it
+                      const off = new Set(s.disabledPlugins);
+                      for (const x of host.list()) {
+                        if (x.enabled) off.delete(x.plugin.manifest.id);
+                        else if (!x.blocked) off.add(x.plugin.manifest.id);
+                      }
+                      s.set({ disabledPlugins: [...off] });
                     }}
                     label=""
+                    ariaLabel={t("homebrew.enabledFor", { name: l(plugin.manifest.name) })}
                   />
                 )
               }
@@ -244,12 +258,13 @@ function Section({ title, icon, children }: { title: ReactNode; icon?: ReactNode
   );
 }
 
-function Row({ title, meta, badge }: { title: ReactNode; meta?: ReactNode; badge?: ReactNode }) {
+function Row({ title, meta, note, badge }: { title: ReactNode; meta?: ReactNode; note?: ReactNode; badge?: ReactNode }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-line bg-surface/60 px-3 py-2">
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium text-ink">{title}</div>
         {meta && <div className="truncate text-xs text-ink-3">{meta}</div>}
+        {note && <div className="mt-0.5 text-xs text-warn">{note}</div>}
       </div>
       {badge}
     </div>

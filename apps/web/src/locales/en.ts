@@ -204,7 +204,10 @@ export const en = {
     builtin: "Built-in", storageHint: "Install the app to your home screen so your browser keeps the data safe.",
   },
   alignment: { LG: "Lawful Good", NG: "Neutral Good", CG: "Chaotic Good", LN: "Lawful Neutral", N: "Neutral", CN: "Chaotic Neutral", LE: "Lawful Evil", NE: "Neutral Evil", CE: "Chaotic Evil" },
-  plugins: { pageMissing: "This page comes from a plugin that isn't enabled. You can turn it back on in Settings." },
+  plugins: {
+    pageMissing: "This page comes from a plugin that isn't enabled. You can turn it back on in Settings.",
+    blocked: { engine: "Needs plugin API {{range}}; this app has {{version}}", missing: "Needs the plugin \"{{name}}\", which isn't installed", requires: "Needs \"{{name}}\", which can't be turned on", cycle: "Needs \"{{name}}\", which needs it back" },
+  },
   workshop: {
     fixJsonFirst: "The advanced JSON has errors. Fix them to save.", fixJsonToLeave: "That JSON has errors. Fix it (or delete the entry) first: closing it now would lose what you typed.", ignoredKeys: "Not part of the format, so not saved: {{keys}}", checkFailed: "Not saved. Fix these first:", savedWithNotes: "{{name}} saved. Worth a look:", emptyRef: "{{where}}: {{what}} is not filled in", moreNotes: "and {{n}} more", discardInvalid: "The advanced JSON still has errors. Closing loses those edits. Close anyway?", jsonDraftKept: "The advanced JSON has edits that don't apply yet (invalid). Changing the form here discards them.", backToJson: "Back to JSON", discard: "Discard", discardChanges: "You have unsaved changes. Closing loses them. Close anyway?", restore: "Restore original",
     title: "Creation Workshop", intro: "Create or remix rules content here: classes, subclasses, spells, feats, species, backgrounds, items and glossary terms. Your work is stored in packs on this device, is available in the builder right away, and can be exported for your group.",

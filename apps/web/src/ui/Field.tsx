@@ -34,18 +34,19 @@ export function Label({ children, hint }: { children: ReactNode; hint?: ReactNod
   );
 }
 
-export function Switch({ checked, onChange, label, hint, ariaLabel }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; hint?: ReactNode; ariaLabel?: string }) {
+export function Switch({ checked, onChange, label, hint, ariaLabel, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; hint?: ReactNode; ariaLabel?: string; disabled?: boolean }) {
   return (
-    <label className="flex cursor-pointer items-center gap-4 py-2">
+    <label className={cn("flex items-center gap-4 py-2", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
       <div className="min-w-0 flex-1">
         <div className="text-[15px] text-ink">{label}</div>
         {hint && <div className="mt-0.5 text-xs text-ink-3">{hint}</div>}
       </div>
       <RSwitch.Root
         checked={checked}
+        disabled={disabled}
         aria-label={ariaLabel}
         onCheckedChange={onChange}
-        className="relative h-7 w-12 shrink-0 rounded-full border border-line bg-surface-3 transition-colors data-[state=checked]:border-accent/50 data-[state=checked]:bg-accent"
+        className="relative h-7 w-12 shrink-0 rounded-full border border-line bg-surface-3 transition-colors disabled:opacity-40 data-[state=checked]:border-accent/50 data-[state=checked]:bg-accent"
       >
         <RSwitch.Thumb className="block h-5.5 w-5.5 translate-x-0.5 rounded-full bg-ink shadow transition-transform duration-200 will-change-transform data-[state=checked]:translate-x-[22px] data-[state=checked]:bg-accent-ink" />
       </RSwitch.Root>

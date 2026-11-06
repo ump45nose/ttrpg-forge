@@ -206,7 +206,10 @@ export const zh: Messages = {
     builtin: "内置", storageHint: "将应用添加到主屏幕，浏览器会更可靠地保留你的数据。",
   },
   alignment: { LG: "守序善良", NG: "中立善良", CG: "混乱善良", LN: "守序中立", N: "绝对中立", CN: "混乱中立", LE: "守序邪恶", NE: "中立邪恶", CE: "混乱邪恶" },
-  plugins: { pageMissing: "这个页面由插件提供，但插件未启用。可以在设置中重新启用。" },
+  plugins: {
+    pageMissing: "这个页面由插件提供，但插件未启用。可以在设置中重新启用。",
+    blocked: { engine: "需要插件接口 {{range}}，本应用为 {{version}}", missing: "需要插件「{{name}}」，但它没有安装", requires: "需要「{{name}}」，但它无法启用", cycle: "与「{{name}}」互相依赖" },
+  },
   workshop: {
     fixJsonFirst: "高级 JSON 有错误，修正后才能保存", fixJsonToLeave: "这段 JSON 有错误，请先修正（或删除该条目）：现在收起会丢掉已输入的内容。", ignoredKeys: "以下字段不在格式内，不会保存：{{keys}}", checkFailed: "未保存，请先修正：", savedWithNotes: "{{name}} 已保存，以下几点值得留意：", emptyRef: "{{where}}：{{what}}还没填", moreNotes: "另有 {{n}} 条", discardInvalid: "高级 JSON 里还有未修正的错误，关闭会丢掉这些修改。确定关闭吗？", jsonDraftKept: "高级 JSON 里有未生效的修改（格式有误）。在这里改动表单会放弃它们。", backToJson: "回到 JSON", discard: "放弃修改", discardChanges: "还有未保存的修改，关闭会丢掉它们。确定关闭吗？", restore: "恢复原版",
     title: "创造工坊", intro: "在这里创作或改造规则内容：职业、子职、法术、专长、种族、背景、物品与术语。作品保存在本机的规则包里，车卡时立即可用，也能导出分享给同团的朋友。",
