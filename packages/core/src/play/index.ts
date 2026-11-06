@@ -118,10 +118,14 @@ function restoreSlot(s: PlayState, level: number, sheet?: Sheet, pact?: boolean)
   else if ((pact || pactCovers(sheet, level)) && s.pactUsed > 0) s.pactUsed--;
 }
 
-function addEffect(s: PlayState, eff: EffectStart, key: string) {
-  if (eff.concentration || INCAPACITATING.has(eff.effect)) endConcentration(s);
-  s.effects.push({ ...eff, key });
-  if (eff.concentration) s.concentration = { source: eff.source ?? eff.effect, label: eff.label, key };
+/** Effects started together (one action's): their Concentration ends the previous one, never each other. */
+function addEffects(s: PlayState, effects: ActiveEffect[]) {
+  if (effects.some((x) => x.concentration)) endConcentration(s);
+  for (const eff of effects) {
+    if (INCAPACITATING.has(eff.effect)) endConcentration(s);
+    s.effects.push(eff);
+    if (eff.concentration && !s.concentration) s.concentration = { source: eff.source ?? eff.effect, label: eff.label, key: eff.key };
+  }
 }
 
 function endConcentration(s: PlayState) {
@@ -197,6 +201,7 @@ function apply(s: PlayState, e: PlayEvent, sheet?: Sheet) {
       break;
     case "hp.set":
       s.damage = Math.max(0, Math.min(hpMax, (sheet?.hpMax ?? e.current) - e.current));
+      if (e.current <= 0) endConcentration(s);
       break;
     case "resource.spend":
       s.used[e.resource] = Math.min(resMax(sheet, e.resource), (s.used[e.resource] ?? 0) + e.amount);
@@ -228,10 +233,10 @@ function apply(s: PlayState, e: PlayEvent, sheet?: Sheet) {
     case "action.use":
       for (const c of e.costs) payCost(s, c, e.slotLevel, sheet);
       if (e.dash) s.economy.dash++;
-      for (const eff of e.effects ?? []) addEffect(s, eff, `${e.id}:${eff.effect}`);
+      addEffects(s, (e.effects ?? []).map((eff) => ({ ...eff, key: `${e.id}:${eff.effect}` })));
       break;
     case "effect.add":
-      addEffect(s, e, e.id);
+      addEffects(s, [{ ...e, key: e.id }]);
       break;
     case "effect.remove": {
       const idx = s.effects.findIndex((x) => x.effect === e.effect);
@@ -399,11 +404,11 @@ export function actionUseEvent(action: ResolvedAction, opts: UseOptions = {}): N
     if (!costs.some((c) => "slot" in c)) costs = [...costs.filter((c) => !("resource" in c)), { slot: action.spell.level }];
   }
   const self = (action.applies ?? []).filter((a) => a.target === "self");
-  const effects: EffectStart[] = self.map((a, i) => ({
+  const effects: EffectStart[] = self.map((a) => ({
     effect: a.effect,
     source: action.id,
     rounds: durationRounds(a.duration),
-    concentration: action.concentration && i === 0 ? true : undefined,
+    concentration: action.concentration ? true : undefined,
   }));
   if (action.concentration && !self.length) {
     const rounds = durationRounds((action.applies ?? []).find((a) => a.duration)?.duration);

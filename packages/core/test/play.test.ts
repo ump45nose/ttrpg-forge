@@ -221,6 +221,44 @@ describe("play: effects & concentration", () => {
     expect(concentrationDC(100)).toBe(30);
   });
 
+  it("setting HP to 0 ends Concentration the way damage to 0 does", () => {
+    const c = character("class:fighter", 1);
+    push(c, { type: "effect.add", effect: "effect:bless", concentration: true });
+    push(c, { type: "hp.set", current: 0 });
+    const { state } = engine.play(c);
+    expect(state.effects).toEqual([]);
+    expect(state.concentration).toBeUndefined();
+  });
+
+  it("every self effect of a Concentration action starts with it and ends with it", () => {
+    const e = new Engine([
+      fixturePack,
+      {
+        id: "test:twin",
+        version: "1",
+        system: "dnd5e-2024",
+        name: "test",
+        entities: [
+          {
+            id: "species:twin",
+            type: "species",
+            name: "Twin",
+            size: "Medium",
+            speed: 30,
+            grants: [{ type: "action", action: { id: "twin-buff", name: "Twin Buff", activation: "action", concentration: true, applies: [{ effect: "effect:haste", target: "self" }, { effect: "effect:bless", target: "self" }] } }],
+          },
+        ],
+      },
+    ]);
+    const c = character("class:fighter", 1);
+    c.build = applyOps(c.build, [{ op: "setSpecies", id: "species:twin" }]);
+    const buff = e.play(c).sheet.actions.find((a) => a.name === "Twin Buff")!;
+    push(c, actionUseEvent(buff));
+    expect(e.play(c).state.effects.map((x) => x.effect)).toEqual(["effect:haste", "effect:bless"]);
+    push(c, { type: "concentration.end" });
+    expect(e.play(c).state.effects).toEqual([]);
+  });
+
   it("a concentration buff that raised max HP and ended at 0 HP leaves the sheet and HP settled", () => {
     const vigor: RulePack = {
       id: "test:vigor",
