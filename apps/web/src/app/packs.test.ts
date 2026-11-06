@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "../ui/Toast";
 import type { StoredPack } from "./db";
 import { host } from "./host";
-import { BASE_PACKS, engineFor, LOCAL_PACK_ID, orderedPacks, setLocalPointBuy, usePacks } from "./packs";
+import { BASE_PACKS, engineFor, LOCAL_PACK_ID, orderedPacks, pendingPackWrites, setLocalPointBuy, usePacks } from "./packs";
 
 // in-memory IndexedDB stand-in: each write waits `delays.shift()` ms, and `fail` makes the next one throw
 const fake = vi.hoisted(() => {
@@ -121,6 +121,15 @@ describe("user pack store", () => {
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ tone: "bad" }), expect.any(Number));
     // the queue keeps going after a failure
     await usePacks.getState().save(stored("b"));
+    expect([...fake.state.rows.keys()]).toEqual(["b"]);
+  });
+
+  it("can be waited on until every write queued so far is done, a failed one included", async () => {
+    fake.state.delays = [30, 0];
+    fake.state.fail = new Error("full");
+    void usePacks.getState().save(stored("a"));
+    void usePacks.getState().save(stored("b"));
+    await expect(pendingPackWrites()).resolves.toBeUndefined();
     expect([...fake.state.rows.keys()]).toEqual(["b"]);
   });
 });

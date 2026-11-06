@@ -34,6 +34,9 @@ function write(fn: () => Promise<unknown>): Promise<void> {
   return (writes = persist(writes.then(fn)));
 }
 
+/** Resolves once every pack write queued so far has landed (a failed one has already been reported). */
+export const pendingPackWrites = (): Promise<void> => writes;
+
 interface PackStore {
   packs: StoredPack[];
   load(): Promise<void>;

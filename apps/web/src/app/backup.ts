@@ -5,7 +5,7 @@ import { useCharacters } from "./characters";
 import { db, type StoredPack, type StoredSound } from "./db";
 import { downloadJson } from "./download";
 import { loadCueSounds } from "./sound";
-import { usePacks } from "./packs";
+import { pendingPackWrites, usePacks } from "./packs";
 import { keepLocalKey, portableSettings, useSettings, type Settings } from "./settings";
 
 /** Everything that lives only on this device: characters, user packs and settings. */
@@ -87,27 +87,33 @@ export async function readBackup(file: File): Promise<ReadBackup> {
  * replace: this device ends up exactly like the backup (settings included).
  */
 export async function restoreBackup(b: Backup, mode: "merge" | "replace") {
+  // a pack write still in the queue would otherwise land after the restore and bring back what it replaced
+  await pendingPackWrites();
   const chars = useCharacters.getState();
   const packs = usePacks.getState();
   const newer = <T extends { id: string; updatedAt: number }>(mine: T | undefined, theirs: T) => !mine || theirs.updatedAt > mine.updatedAt;
   const characters = mode === "replace" ? b.characters : b.characters.filter((c) => newer(chars.byId[c.id], c));
-  if (mode === "replace") {
-    await db.transaction("rw", db.characters, db.packs, db.sounds, async () => {
-      await db.characters.clear();
-      await db.packs.clear();
-      await db.sounds.clear();
+  try {
+    if (mode === "replace") {
+      await db.transaction("rw", db.characters, db.packs, db.sounds, async () => {
+        await db.characters.clear();
+        await db.packs.clear();
+        await db.sounds.clear();
+        await db.characters.bulkPut(characters);
+        await db.packs.bulkPut(b.packs);
+        await db.sounds.bulkPut(b.sounds ?? []);
+      });
+      if (b.settings) useSettings.getState().set(keepLocalKey(b.settings, useSettings.getState()));
+    } else {
       await db.characters.bulkPut(characters);
-      await db.packs.bulkPut(b.packs);
-      await db.sounds.bulkPut(b.sounds ?? []);
-    });
-    if (b.settings) useSettings.getState().set(keepLocalKey(b.settings, useSettings.getState()));
-  } else {
-    await db.characters.bulkPut(characters);
-    await db.packs.bulkPut(b.packs.filter((p) => newer(packs.packs.find((x) => x.id === p.id), p)));
-    const mine = new Map((await db.sounds.toArray()).map((s) => [s.cue, s]));
-    await db.sounds.bulkPut((b.sounds ?? []).filter((s) => !mine.has(s.cue) || s.updatedAt > mine.get(s.cue)!.updatedAt));
+      await db.packs.bulkPut(b.packs.filter((p) => newer(packs.packs.find((x) => x.id === p.id), p)));
+      const mine = new Map((await db.sounds.toArray()).map((s) => [s.cue, s]));
+      await db.sounds.bulkPut((b.sounds ?? []).filter((s) => !mine.has(s.cue) || s.updatedAt > mine.get(s.cue)!.updatedAt));
+    }
+  } finally {
+    // a merge isn't one transaction: when it fails partway, what did land must show
+    await Promise.all([chars.load(), packs.load(), loadCueSounds()]);
   }
-  await Promise.all([chars.load(), packs.load(), loadCueSounds()]);
   const dropped = characters.reduce((n, c) => n + (droppedEvents.get(c) ?? 0), 0);
   if (dropped) toast({ content: i18n.t("backup.logDropped", { count: dropped }), tone: "bad" }, 8000);
 }
