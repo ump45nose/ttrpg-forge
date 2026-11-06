@@ -1,4 +1,4 @@
-import type { Character } from "@forge/core";
+import { emptyBuild, type Character } from "@forge/core";
 import { useNavigate } from "@tanstack/react-router";
 import { DatabaseBackup, Download, MoreHorizontal, Plus, Settings2, Share, Sparkles, Trash2, Users, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -300,9 +300,11 @@ function CreateSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
   const locale = useSettings((s) => s.locale);
   const [name, setName] = useState("");
   const [level, setLevel] = useState(3);
-  const maxLevel = engine.reg.system.maxLevel;
+  // no class is chosen yet: offer every level the builder allows for at least one loaded class
+  const maxLevel = Math.max(1, ...engine.reg.all("class").map((c) => engine.levelCap({ ...emptyBuild(), levels: [{ classId: c.id }] })));
+  const start = Math.min(level, maxLevel);
   const create = () => {
-    const c = engine.newCharacter(name.trim() || t("library.unnamed"), { level });
+    const c = engine.newCharacter(name.trim() || t("library.unnamed"), { level: start });
     put(c);
     onOpenChange(false);
     setName("");
@@ -339,17 +341,17 @@ function CreateSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
           <span className="text-xs text-ink-3">{t("library.startLevelHint")}</span>
         </div>
         <div className="grid grid-cols-8 gap-1.5">
-          {Array.from({ length: Math.min(maxLevel, 20) }, (_, i) => i + 1).map((lv) => (
+          {Array.from({ length: maxLevel }, (_, i) => i + 1).map((lv) => (
             <button
               key={lv}
               type="button"
               onClick={() => setLevel(lv)}
               className={cn(
                 "tnum relative h-10 rounded-xl border font-display text-base transition-colors",
-                lv === level ? "border-accent text-accent-ink" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
+                lv === start ? "border-accent text-accent-ink" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
               )}
             >
-              {lv === level && <motion.span layoutId="start-level" className="absolute inset-0 rounded-[11px] bg-[linear-gradient(180deg,var(--accent-2),var(--accent))]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+              {lv === start && <motion.span layoutId="start-level" className="absolute inset-0 rounded-[11px] bg-[linear-gradient(180deg,var(--accent-2),var(--accent))]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
               <span className="relative">{lv}</span>
             </button>
           ))}
