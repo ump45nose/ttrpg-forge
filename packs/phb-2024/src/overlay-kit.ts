@@ -8,7 +8,7 @@ import { slug } from "./util";
  * here; every feature's name and full text are attached from the generated PHB data by matching
  * the feature id against the slug of its English heading.
  */
-export interface OverlayContext {
+interface OverlayContext {
   sc: PhbSubclass;
   artisan: string[];
   classSkills: string[];

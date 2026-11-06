@@ -1,11 +1,10 @@
 import type { ChoiceOption, Entity, Grant, Recovery } from "@forge/core";
 import { action, feature, LONG_ALL, mod, resource, t, tag } from "./helpers";
-export { DRAGONS, dragonOption, GIANTS, giantOption, lineageChoice };
 
 const PB_LONG: Recovery[] = LONG_ALL;
 const darkvision = (ft: number): Grant => mod("sense.darkvision", ft, { op: "atLeast", label: t("Darkvision", "黑暗视觉") });
 /** Lineage spells use the Int/Wis/Cha picked in the species' "spell-ability" choice. */
-export const freeSpell = (spell: string, minLevel?: number, abilityFrom = "species"): Grant => ({
+const freeSpell = (spell: string, minLevel?: number, abilityFrom = "species"): Grant => ({
   type: "spell",
   spell: `spell:${spell}`,
   alwaysPrepared: true,
@@ -14,7 +13,7 @@ export const freeSpell = (spell: string, minLevel?: number, abilityFrom = "speci
   ...(minLevel ? { free: { max: 1, recovery: LONG_ALL } } : {}),
 });
 
-export const spellAbilityChoice = (scope = "species"): Grant => ({
+const spellAbilityChoice = (scope = "species"): Grant => ({
   type: "choice",
   id: "spell-ability",
   name: t("Spellcasting Ability", "施法属性"),

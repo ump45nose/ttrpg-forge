@@ -31,7 +31,7 @@ const VARIANTS: Record<string, [id: string, en: string][]> = {
   ],
 };
 
-export const itemId = (en: string) => `item:${ID_ALIAS[slug(en)] ?? slug(en)}`;
+const itemId = (en: string) => `item:${ID_ALIAS[slug(en)] ?? slug(en)}`;
 
 export interface ItemIndex {
   entities: Entity[];

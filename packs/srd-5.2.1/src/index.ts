@@ -11,7 +11,7 @@ import { species } from "./species";
 import { spells } from "./spells";
 
 export * as srdHelpers from "./helpers";
-export { freeSpell, sizeChoice, spellAbilityChoice } from "./species";
+export { sizeChoice } from "./species";
 export * as srdClassKit from "./classes/common";
 export { RAGE_DAMAGE } from "./classes/barbarian";
 export { FOCUS_DC, MA_DIE, MA_ROLL } from "./classes/monk";
@@ -36,5 +36,3 @@ export const srd52: RulePack = {
   samples,
   entities: [...classes, ...species, ...backgrounds, ...feats, ...spells, ...items, ...conditions, ...GLOSSARY],
 };
-
-export default srd52;

@@ -7,7 +7,7 @@ const { mod, prof, resource, tag, LONG_ALL, t } = srdHelpers;
 const ALL: Ability[] = ["str", "dex", "con", "int", "wis", "cha"];
 const ABILITY_RE = Object.keys(ABILITY_ZH).join("|");
 
-export function parsePrereq(s: string | null): Prereq | undefined {
+function parsePrereq(s: string | null): Prereq | undefined {
   if (!s) return undefined;
   const p: Prereq = { text: bi(undefined, `先决：${s}`) };
   const lv = /等级\s*(\d+)\+/.exec(s);
@@ -21,7 +21,7 @@ export function parsePrereq(s: string | null): Prereq | undefined {
 }
 
 /** "你的力量或敏捷提升1，至多提升至20" -> an ability choice. */
-export function asiGrant(sentence: string | null): Grant | undefined {
+function asiGrant(sentence: string | null): Grant | undefined {
   if (!sentence) return undefined;
   const amount = Number(/提升\s*(\d)/.exec(sentence)?.[1] ?? 1);
   const cap = Number(/至多提升至\s*(\d+)/.exec(sentence)?.[1] ?? 20);

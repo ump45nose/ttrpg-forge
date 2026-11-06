@@ -10,7 +10,7 @@ const DMG_TYPES = Object.keys(DAMAGE_ZH).join("|");
  * attack vs save, first damage roll, healing, and per-slot scaling. The text is always
  * shown in full, so a miss here only loses the quick-roll buttons.
  */
-export function guessMechanics(sp: PhbSpell): Pick<SpellEntity, "action" | "upcast" | "cantripScaling"> {
+function guessMechanics(sp: PhbSpell): Pick<SpellEntity, "action" | "upcast" | "cantripScaling"> {
   const t = sp.text;
   const action: NonNullable<SpellEntity["action"]> = {};
   if (/(近战|远程)法术攻击/.test(t)) action.attack = { bonus: 0, kind: "spell" };

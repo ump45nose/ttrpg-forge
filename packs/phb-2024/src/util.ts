@@ -1,4 +1,4 @@
-import { ABILITIES, ABILITY_NAMES, DND5E_2024, type Ability, type Activation, type Entity, type Grant, type LocalizedText } from "@forge/core";
+import { ABILITIES, ABILITY_NAMES, DND5E_2024, type Ability, type Activation, type Grant, type LocalizedText } from "@forge/core";
 import { SCHOOL_ZH as SRD_SCHOOL_ZH } from "@forge/pack-srd52";
 
 export const slug = (s: string) =>
@@ -72,5 +72,3 @@ export function walkGrants(grants: Grant[] | undefined, fn: (g: Grant, parent?: 
 }
 
 export const clone = <T>(x: T): T => structuredClone(x);
-
-export type Overlay = Partial<Entity> & { grants?: Grant[] };

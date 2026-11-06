@@ -5,17 +5,11 @@ import { SUBCLASS_OVERLAYS } from "./subclasses";
 import { bi, clone, enOf, slug, walkGrants } from "./util";
 
 /** Features above this level are left out until their mechanics exist (the SRD pack caps play at 8). */
-export const CLASS_MAX_LEVEL = 8;
-
-/**
- * PHB feature slug -> grant id at that level, where they differ. ASI and "<Class> Subclass"
- * are handled generically below.
- */
-const FEATURE_ALIAS: Record<string, string> = {};
+const CLASS_MAX_LEVEL = 8;
 
 /** Ids of the grants a PHB feature at `level` can attach to. */
 function aliasesFor(cls: string, level: number, grants: Grant[]): Record<string, string> {
-  const out: Record<string, string> = { ...FEATURE_ALIAS, [`${cls}-subclass`]: "subclass" };
+  const out: Record<string, string> = { [`${cls}-subclass`]: "subclass" };
   for (const g of grants) {
     if (g.type !== "choice") continue;
     // the ASI feat choice is "feat" at 4 and "feat-<n>" later

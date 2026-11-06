@@ -1,6 +1,6 @@
 /** Shape of src/generated/phb.json, produced by scripts/build_phb.py. */
 
-export interface PhbNamed {
+interface PhbNamed {
   en: string;
   zh: string;
 }
@@ -61,7 +61,7 @@ export interface PhbSpecies extends PhbNamed {
   tables: PhbTable[];
 }
 
-export interface PhbItemBase extends PhbNamed {
+interface PhbItemBase extends PhbNamed {
   cost: string | null;
   weight: number | null;
 }
@@ -88,7 +88,7 @@ export interface PhbFeature extends PhbBenefit {
   items: PhbBenefit[];
 }
 
-export interface PhbOptionList {
+interface PhbOptionList {
   zh: string;
   en: string | null;
   intro: string;

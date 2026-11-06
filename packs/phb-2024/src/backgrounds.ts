@@ -16,7 +16,7 @@ export interface Unresolved {
 }
 
 /** "2匕首" / "20支箭" / "羊皮纸（10张）" / "燃油（3扁瓶）" / "书籍（祈祷文）" -> [name, qty] */
-export function kitEntry(raw: string): [name: string, qty: number, note?: string] {
+function kitEntry(raw: string): [name: string, qty: number, note?: string] {
   let s = raw.trim();
   let qty = 1;
   const lead = /^(\d+)\s*(?:支|件|个|把|张|套|瓶)?(.*)$/.exec(s);
