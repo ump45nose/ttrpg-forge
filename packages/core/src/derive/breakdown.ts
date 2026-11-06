@@ -1,5 +1,5 @@
 import type { SourceRef } from "../build/collect";
-import { parseDice } from "../dice";
+import { formatDiceFlat, parseDice, splitDice } from "../dice";
 import type { RollKind } from "../schema/types";
 import { L, localize, modLabel, type LocalizedText } from "../text";
 import type { ResolvedAction, Sheet } from "./sheet";
@@ -68,11 +68,8 @@ export function attackParts(sheet: Sheet, a: ResolvedAction): RollPart[] {
   return [d20, ...parts, ...bonusDice(sheet, "attack", a.attack.kind, w?.properties)];
 }
 
-/** Flat part of a dice expression ("1d8+3" → 3). */
-const flatOf = (expr: string) => parseDice(expr).reduce((s, t) => s + (t.kind === "const" ? t.sign * t.value : 0), 0);
-
 function diceOf(expr: string, label: LocalizedText, damageType?: string): RollPart[] {
-  return parseDice(expr).flatMap((t) => (t.kind === "dice" ? [{ dice: `${t.sign < 0 ? "-" : ""}${t.count}d${t.sides}`, label, damageType }] : []));
+  return splitDice(expr).dice.map((t) => ({ dice: `${t.sign < 0 ? "-" : ""}${t.count}d${t.sides}`, label, damageType }));
 }
 
 /**
@@ -90,11 +87,11 @@ export function damageParts(sheet: Sheet, a: ResolvedAction, opts: { versatile?:
     if (w.mod) flat.push({ value: w.mod, label: modLabel(w.ability) });
     flat.push(...statParts(sheet, `damage.${a.attack?.kind ?? "melee"}`));
     const expr = opts.versatile && w.versatile ? w.versatile : a.damage[0]!.dice;
-    parts = [...diceOf(die, L("Weapon damage die", "武器伤害骰"), type), ...reconcile(flat, flatOf(expr), L("Other bonuses", "其他加值"))];
+    parts = [...diceOf(die, L("Weapon damage die", "武器伤害骰"), type), ...reconcile(flat, splitDice(expr).flat, L("Other bonuses", "其他加值"))];
   } else {
     const spellMod = a.spell?.ability ? sheet.abilities[a.spell.ability].mod : undefined;
     parts = a.damage.flatMap((d) => {
-      const flat = flatOf(d.dice);
+      const flat = splitDice(d.dice).flat;
       const label = flat === spellMod && a.spell?.ability ? modLabel(a.spell.ability) : L("Bonus", "加值");
       return [...diceOf(d.dice, L("Damage dice", "伤害骰"), d.type), ...(flat ? [{ value: flat, label }] : [])];
     });
@@ -113,10 +110,7 @@ export function testParts(sheet: Sheet, stat: string, roll: "check" | "save"): R
 
 /** "1d20 + 1d4 + 5" — the parts as one expression the dice roller understands. */
 export function partsExpr(parts: RollPart[]): string {
-  const dice = parts.filter((p) => p.dice).map((p) => p.dice!);
-  const flat = flatTotal(parts);
-  const expr = [...dice, ...(flat || !dice.length ? [String(flat)] : [])].join("+");
-  return expr.replace(/\+-/g, "-");
+  return formatDiceFlat(parts.flatMap((p) => (p.dice ? parseDice(p.dice) : [])), flatTotal(parts));
 }
 
 /**

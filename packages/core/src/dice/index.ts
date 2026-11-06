@@ -96,6 +96,31 @@ export function formatDice(terms: Term[]): string {
     .join("");
 }
 
+/** The dice of an expression and its constants summed: "1d8+1d6+3-1" -> 1d8, 1d6 and 2. */
+export function splitDice(expr: string): { dice: DiceTerm[]; flat: number } {
+  const terms = parseDice(expr);
+  return { dice: terms.filter((t): t is DiceTerm => t.kind === "dice"), flat: terms.reduce((s, t) => s + (t.kind === "const" ? t.sign * t.value : 0), 0) };
+}
+
+/** Terms, then one constant left out when 0: "1d20+1d4+5"; just the constant without terms. */
+export function formatDiceFlat(terms: Term[], flat: number): string {
+  const out = formatDice(terms);
+  if (!out) return String(flat);
+  return flat ? `${out}${flat > 0 ? "+" : ""}${flat}` : out;
+}
+
+/** `expr` plus `add` with the constants folded in after the dice: "1d8+3+0" -> "1d8+3". Throws a DiceError when it is not a dice expression. */
+export function normalizeDice(expr: string, add = 0): string {
+  const { dice, flat } = splitDice(expr);
+  return formatDiceFlat(dice, flat + add);
+}
+
+/** Dice counts multiplied, for cantrip scaling: "1d10+2" × 2 -> "2d10+2". */
+export function multiplyDice(expr: string, factor: number): string {
+  if (factor === 1) return expr;
+  return formatDice(parseDice(expr).map((t) => (t.kind === "dice" ? { ...t, count: t.count * factor } : t)));
+}
+
 export interface DieResult {
   value: number;
   kept: boolean;

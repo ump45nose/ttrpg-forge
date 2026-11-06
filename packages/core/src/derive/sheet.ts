@@ -1,5 +1,5 @@
 import { collect, type ChoiceInstance, type Collected, type CollectResult, type Issue, type SourceRef } from "../build/collect";
-import { DiceError, parseDice, formatDice } from "../dice";
+import { DiceError, multiplyDice, normalizeDice } from "../dice";
 import { FormulaError, resolveTemplate } from "../formula";
 import type { PackRegistry } from "../pack/registry";
 import {
@@ -799,24 +799,4 @@ function dedupeBy<T>(list: T[], key: (t: T) => string): T[] {
   const seen = new Map<string, T>();
   for (const t of list) seen.set(key(t), t); // last wins (later levels refine earlier grants)
   return [...seen.values()];
-}
-
-/** `expr` plus `add` with the constants folded in after the dice: "1d8+3+0" -> "1d8+3". Throws a DiceError when it is not a dice expression. */
-export function normalizeDice(expr: string, add = 0): string {
-  const terms = parseDice(expr);
-  const dice = terms.filter((t) => t.kind === "dice");
-  const constant = terms.reduce((s, t) => s + (t.kind === "const" ? t.sign * t.value : 0), add);
-  const out = formatDice(dice);
-  if (!out) return String(constant);
-  return constant ? `${out}${constant > 0 ? "+" : ""}${constant}` : out;
-}
-
-/** Multiply the dice counts of an expression (cantrip scaling, crits). */
-export function multiplyDice(expr: string, factor: number): string {
-  if (factor === 1) return expr;
-  try {
-    return formatDice(parseDice(expr).map((t) => (t.kind === "dice" ? { ...t, count: t.count * factor } : t)));
-  } catch {
-    return expr;
-  }
 }

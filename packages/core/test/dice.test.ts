@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diceStats, parseDice, presetRng, roll, seededRng, DiceError } from "../src";
+import { diceStats, multiplyDice, normalizeDice, parseDice, presetRng, roll, seededRng, splitDice, DiceError } from "../src";
 
 describe("dice", () => {
   it("parses expressions", () => {
@@ -11,6 +11,15 @@ describe("dice", () => {
     expect(parseDice("d%")[0]).toMatchObject({ count: 1, sides: 100 });
     expect(() => parseDice("2x6")).toThrow(DiceError);
     expect(() => parseDice("")).toThrow(DiceError);
+  });
+  it("folds constants into one after the dice", () => {
+    expect(splitDice("1d8+1d6+3-1")).toMatchObject({ dice: [{ sides: 8 }, { sides: 6 }], flat: 2 });
+    expect(normalizeDice("1d8+3+0")).toBe("1d8+3");
+    expect(normalizeDice("2+1d6-3")).toBe("1d6-1");
+    expect(normalizeDice("1d8", -1)).toBe("1d8-1");
+    expect(normalizeDice("2-2")).toBe("0");
+    expect(() => normalizeDice("1d6+oops")).toThrow(DiceError);
+    expect(multiplyDice("1d10+2", 2)).toBe("2d10+2");
   });
   it("rolls with preset dice", () => {
     const r = roll("1d20+5", { rng: presetRng([17]) });
