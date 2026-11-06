@@ -1,10 +1,10 @@
-import type { Engine, Entity, RulePack } from "@forge/core";
+import { Engine, type Entity, type RulePack } from "@forge/core";
 import { srd52 } from "@forge/pack-srd52";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "../ui/Toast";
 import type { StoredPack } from "./db";
 import { host } from "./host";
-import { BASE_PACKS, engineFor, LOCAL_PACK_ID, orderedPacks, pendingPackWrites, setLocalPointBuy, usePacks } from "./packs";
+import { BASE_PACKS, engineFor, LOCAL_PACK_ID, orderedPacks, pendingPackWrites, setLocalPointBuy, userPackOf, usePacks } from "./packs";
 
 // in-memory IndexedDB stand-in: each write waits `delays.shift()` ms, and `fail` makes the next one throw
 const fake = vi.hoisted(() => {
@@ -73,6 +73,19 @@ describe("one engine for every useEngine() caller", () => {
   it("always loads the local homebrew pack, even if it was switched off before", () => {
     const local = stored(LOCAL_PACK_ID, { origin: "local", enabled: false, pack: pack(LOCAL_PACK_ID, [homebrew]) });
     expect(engineFor(host.revision, [local]).reg.packOf(homebrew.id)).toBe(LOCAL_PACK_ID);
+  });
+});
+
+describe("which user pack provides an entity", () => {
+  it("is the user pack whose version wins, and none for built-in, plugin or unknown content", () => {
+    const spell = srd52.entities.find((e) => e.type === "spell")!;
+    const engine = new Engine([srd52, pack("plugin:rules", [{ ...feat, id: "plugin:feat" } as Entity]), pack("house:a", [homebrew, feat])]);
+    const user = new Set(["house:a"]);
+    expect(userPackOf(engine, homebrew.id, user)).toBe("house:a");
+    expect(userPackOf(engine, feat.id, user)).toBe("house:a");
+    expect(userPackOf(engine, spell.id, user)).toBeUndefined();
+    expect(userPackOf(engine, "plugin:feat", user)).toBeUndefined();
+    expect(userPackOf(engine, "feat:nope", user)).toBeUndefined();
   });
 });
 

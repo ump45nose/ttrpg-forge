@@ -14,7 +14,7 @@ import { DiffView } from "../common/DiffView";
 import { useNames } from "../common/names";
 import { useBuilder } from "./state";
 import { RichText } from "../terms/RichText";
-import { usePacks } from "../../app/packs";
+import { userPackOf, usePacks } from "../../app/packs";
 import { openCreator, useCanCreate } from "../../app/creator";
 import { confirmDialog } from "../../ui/Confirm";
 
@@ -47,10 +47,8 @@ export function EntityPicker({ type, current, opsFor, showcase, lead }: Props) {
   const removeIn = usePacks((s) => s.removeIn);
   // entry points exist only while a content-editor plugin (the Workshop) is enabled
   const editable = useCanCreate(type);
-  const ownerOf = (e: Entity) => {
-    const p = n.engine.reg.packOf(e.id);
-    return p && userPacks.some((u) => u.id === p) ? p : undefined;
-  };
+  const userPackIds = new Set(userPacks.map((p) => p.id));
+  const ownerOf = (e: Entity) => userPackOf(n.engine, e.id, userPackIds);
   const isLocal = (e: Entity) => !!ownerOf(e);
   const focusSaved = (e: Entity) => {
     setHoverId(undefined);

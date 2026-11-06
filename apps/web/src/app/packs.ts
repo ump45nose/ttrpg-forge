@@ -154,12 +154,16 @@ export function useEngine(): Engine {
 }
 
 /** Id of the user pack (local homebrew, house rules, imports) that currently provides an entity, if any. */
+export function userPackOf(engine: Engine, id: string, userPackIds: ReadonlySet<string>): string | undefined {
+  const owner = engine.reg.packOf(id);
+  return owner && userPackIds.has(owner) ? owner : undefined;
+}
+
+/** {@link userPackOf} for one entity, kept up to date as packs change. */
 export function useUserEntity(id: string | undefined): string | undefined {
   const engine = useEngine();
   const user = usePacks((s) => s.packs);
-  if (!id) return undefined;
-  const owner = engine.reg.packOf(id);
-  return owner && user.some((p) => p.id === owner) ? owner : undefined;
+  return id ? userPackOf(engine, id, new Set(user.map((p) => p.id))) : undefined;
 }
 
 /**
@@ -170,8 +174,7 @@ export function useUserEntity(id: string | undefined): string | undefined {
 export function userEntitiesFor(engine: Engine, ids: Iterable<string>, userPackIds: ReadonlySet<string> = new Set(usePacks.getState().packs.map((p) => p.id))): Entity[] {
   const out = new Map<string, Entity>();
   for (const id of ids) {
-    const owner = engine.reg.packOf(id);
-    if (!owner || !userPackIds.has(owner)) continue;
+    if (!userPackOf(engine, id, userPackIds)) continue;
     const e = engine.reg.get(id);
     if (e) out.set(id, e);
   }
