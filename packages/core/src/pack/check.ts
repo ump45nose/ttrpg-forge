@@ -1,5 +1,4 @@
-import { applyOps } from "../build/mutations";
-import { autofill } from "../build/autofill";
+import { quickBuild } from "../build/autofill";
 import { derive } from "../derive/sheet";
 import { Engine } from "../engine";
 import { parseFormula, resolveTemplate } from "../formula";
@@ -160,15 +159,8 @@ export function checkPack(data: unknown, base: RulePack[]): PackReport {
     const classId = o.classId ?? first("class");
     if (!classId) return;
     try {
-      let b = engine.newCharacter("check", { level: o.level }).build;
-      b = applyOps(b, [
-        { op: "setAbilities", method: "standard", scores: { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 } },
-        ...(o.speciesId ?? first("species") ? [{ op: "setSpecies" as const, id: (o.speciesId ?? first("species"))! }] : []),
-        ...(o.backgroundId ?? first("background") ? [{ op: "setBackground" as const, id: (o.backgroundId ?? first("background"))! }] : []),
-        { op: "setClass", id: classId },
-        { op: "setLevel", level: o.level },
-      ]);
-      b = autofill(engine, b, o.prefer ?? {});
+      const abilities = { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 };
+      const b = quickBuild(engine, engine.newCharacter("check", { level: o.level }).build, { abilities, speciesId: o.speciesId ?? first("species"), backgroundId: o.backgroundId ?? first("background"), classId, level: o.level, choices: o.prefer });
       const sheet = derive(reg, b, { activeEffects: o.active });
       for (const w of sheet.warnings) warnings.push(`${label}: ${w}`);
       for (const i of engine.evaluate(b).issues.filter((x) => x.severity === "error")) warnings.push(`${label}: ${localize(i.message, "en")}`);
@@ -179,7 +171,7 @@ export function checkPack(data: unknown, base: RulePack[]): PackReport {
   };
   for (const e of pack.entities) {
     if (e.type === "class") {
-      const top = Math.min(reg.system.maxLevel, Math.max(1, ...Object.keys(e.levels).map(Number)));
+      const top = engine.classLevelCap(e.id);
       build(`${e.id} level ${top}`, { classId: e.id, level: top });
     }
     if (e.type === "subclass") {

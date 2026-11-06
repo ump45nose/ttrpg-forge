@@ -89,6 +89,9 @@ export interface Issue {
   message: LocalizedText;
 }
 
+/** Issues with the same key are the same problem. */
+export const issueKey = (i: Issue) => `${i.code}|${i.path}|${JSON.stringify(i.message)}`;
+
 export interface CollectResult {
   grants: Collected[];
   choices: ChoiceInstance[];

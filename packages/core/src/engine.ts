@@ -1,7 +1,7 @@
 import { ulid } from "ulid";
 import { choiceCandidates, validate, type ChoiceCandidate } from "./build/choices";
 import type { Issue } from "./build/collect";
-import { autofill } from "./build/autofill";
+import { quickBuild } from "./build/autofill";
 import { applyOps, emptyBuild, type BuildOp } from "./build/mutations";
 import { derive, levelHp, type Sheet } from "./derive/sheet";
 import { preview, type Preview } from "./diff";
@@ -57,7 +57,12 @@ export class Engine {
 
   /** Highest level the character can reach: the system cap, or how far its class content goes. */
   levelCap(build: Build): number {
-    const cls = this.reg.getOf("class", build.levels[0]?.classId ?? "");
+    return this.classLevelCap(build.levels[0]?.classId);
+  }
+
+  /** The level cap of a character whose first class is `classId`. */
+  classLevelCap(classId: string | undefined): number {
+    const cls = this.reg.getOf("class", classId ?? "");
     const content = cls ? Math.max(1, ...Object.keys(cls.levels).map(Number)) : 1;
     return Math.min(this.reg.system.maxLevel, content);
   }
@@ -109,14 +114,7 @@ export class Engine {
   /** A playable character from a pregen: its decisions, then everything else auto-filled. */
   fromSample(s: SampleCharacter, locale: Locale): Character {
     const c = this.newCharacter(localize(s.name, locale), { level: s.level });
-    let b = applyOps(c.build, [
-      { op: "setAbilities", method: "standard", scores: s.abilities },
-      { op: "setSpecies", id: s.speciesId },
-      { op: "setBackground", id: s.backgroundId },
-      { op: "setClass", id: s.classId },
-    ]);
-    b = applyOps(b, [{ op: "setLevel", level: Math.min(s.level, this.levelCap(b)) }]);
-    b = autofill(this, b, s.choices ?? {});
+    let b = quickBuild(this, c.build, { ...s, level: Math.min(s.level, this.classLevelCap(s.classId)) });
     for (const [classId, spells] of Object.entries(s.prepared ?? {})) b = applyOps(b, [{ op: "setPrepared", classId, spells }]);
     return { ...c, build: b, meta: { ...c.meta, notes: localize(s.text, locale) } };
   }

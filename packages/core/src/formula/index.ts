@@ -35,6 +35,11 @@ type Token =
 
 const OPS = ["<=", ">=", "==", "!=", "&&", "||", "+", "-", "*", "/", "%", "<", ">", "!", "(", ")", ",", "?", ":"];
 
+// segment chars: letters, digits, _ ; a hyphen is part of a segment only when followed by a letter
+const REF = /@[A-Za-z_][\w]*(?:-[A-Za-z][\w]*)*(?:\.[\w]+(?:-[A-Za-z][\w]*)*)*/.source;
+const REF_START = new RegExp(`^${REF}`);
+const REF_ALL = new RegExp(REF, "g");
+
 function tokenize(src: string): Token[] {
   const out: Token[] = [];
   let i = 0;
@@ -52,8 +57,7 @@ function tokenize(src: string): Token[] {
       continue;
     }
     if (c === "@") {
-      // segment chars: letters, digits, _ ; a hyphen is part of a segment only when followed by a letter
-      const m = /^@[A-Za-z_][\w]*(?:-[A-Za-z][\w]*)*(?:\.[\w]+(?:-[A-Za-z][\w]*)*)*/.exec(src.slice(i));
+      const m = REF_START.exec(src.slice(i));
       if (!m) throw new FormulaError(`Bad reference at ${i}`, src);
       out.push({ t: "ref", v: m[0].slice(1) });
       i += m[0].length;
@@ -268,9 +272,7 @@ export function formulaRefs(formula: FormulaInput): string[] {
 export function resolveTemplate(template: string, resolve: Resolver, opts: EvalOptions = {}): string {
   return template
     .replace(/\[\[(.+?)\]\]/g, (_, f: string) => String(Math.floor(evaluate(f, resolve, opts))))
-    .replace(/@[A-Za-z_][\w]*(?:-[A-Za-z][\w]*)*(?:\.[\w]+(?:-[A-Za-z][\w]*)*)*/g, (ref) =>
-      String(evaluate(ref, resolve, opts)),
-    )
+    .replace(REF_ALL, (ref) => String(evaluate(ref, resolve, opts)))
     .replace(/\+\s*-/g, "- ")
     .replace(/-\s*-/g, "+ ");
 }

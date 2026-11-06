@@ -1,6 +1,6 @@
 import { applyOps, type BuildOp } from "../build/mutations";
 import { validate } from "../build/choices";
-import type { Issue } from "../build/collect";
+import { issueKey, type Issue } from "../build/collect";
 import { derive, type Sheet } from "../derive/sheet";
 import type { PackRegistry } from "../pack/registry";
 import { ABILITIES, type Build } from "../schema/types";
@@ -123,7 +123,7 @@ export function diffSheets(a: Sheet, b: Sheet, issuesA: Issue[] = a.issues, issu
     spells: setDiff(spl(a), spl(b), (x) => x.id),
     slots,
     choices: setDiff(pend(a), pend(b), (x) => x.id),
-    issues: setDiff(issuesA, issuesB, (i) => `${i.code}|${i.path}|${JSON.stringify(i.message)}`),
+    issues: setDiff(issuesA, issuesB, issueKey),
     empty: false,
   };
   d.empty =

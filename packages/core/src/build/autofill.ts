@@ -1,6 +1,6 @@
 import type { Engine } from "../engine";
 import type { Sheet } from "../derive/sheet";
-import type { Build } from "../schema/types";
+import type { AbilityScores, Build } from "../schema/types";
 import { applyOps } from "./mutations";
 
 /**
@@ -23,6 +23,18 @@ export function autofill(engine: Engine, build: Build, prefer: Record<string, st
     if (!progressed) return b;
   }
   return b;
+}
+
+/** `build` with a character's big decisions made (abilities, species, background, class, level) and the rest auto-filled. */
+export function quickBuild(engine: Engine, build: Build, d: { abilities: AbilityScores; speciesId?: string; backgroundId?: string; classId: string; level: number; choices?: Record<string, string[]> }): Build {
+  const b = applyOps(build, [
+    { op: "setAbilities", method: "standard", scores: d.abilities },
+    ...(d.speciesId ? [{ op: "setSpecies" as const, id: d.speciesId }] : []),
+    ...(d.backgroundId ? [{ op: "setBackground" as const, id: d.backgroundId }] : []),
+    { op: "setClass", id: d.classId },
+    { op: "setLevel", level: d.level },
+  ]);
+  return autofill(engine, b, d.choices);
 }
 
 function pick(engine: Engine, sheet: Sheet, ch: Sheet["choices"][number]): string[] {

@@ -3,7 +3,7 @@ import type { PackRegistry } from "../pack/registry";
 import { ABILITIES, type Ability, type Build, type Entity, type Prereq } from "../schema/types";
 import { LANGUAGES_5E, pointBuyCost } from "../system/dnd5e";
 import { L, type LocalizedText } from "../text";
-import type { Issue } from "./collect";
+import { issueKey, type Issue } from "./collect";
 
 export interface ChoiceCandidate {
   id: string;
@@ -195,7 +195,7 @@ export function validate(reg: PackRegistry, build: Build, sheet: Sheet): Issue[]
 function dedupeIssues(list: Issue[]): Issue[] {
   const seen = new Set<string>();
   return list.filter((i) => {
-    const k = `${i.code}|${i.path}|${JSON.stringify(i.message)}`;
+    const k = issueKey(i);
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
