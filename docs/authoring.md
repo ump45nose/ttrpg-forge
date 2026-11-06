@@ -114,7 +114,7 @@ pnpm validate:pack 你的包.json
 用到数值的地方都可以写公式字符串。公式由安全解析器求值，不会执行代码，实现在 `packages/core/src/formula/index.ts`。
 
 - **运算**：`+ - * / %`、比较（`< <= > >= == !=`）、`&& || !`、`条件 ? a : b`。布尔值就是 1 或 0。
-- **函数**：`floor` `ceil` `round` `min` `max` `abs` `clamp` `if` `table`。
+- **函数**：`floor(x)` `ceil(x)` `round(x)` `abs(x)` `min(a, b, …)` `max(a, b, …)` `clamp(x, 下限, 上限)` `if(条件, 是, 否)` `table(序号, 值1, 值2, …)`；参数个数不对时校验会报错。
 - **伤害骰模板**：`"1d8 + @ability.str.mod"` 会直接代入数值；`"[[ceil(@class.rogue.level / 2)]]d6"` 会先算出方括号里的部分。
 
 可以引用的值（在 `packages/core/src/derive/sheet.ts` 中定义）：

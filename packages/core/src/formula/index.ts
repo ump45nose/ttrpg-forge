@@ -147,7 +147,11 @@ class Parser {
         while (this.peekOp(",") && ++this.i);
       }
       this.expectOp(")");
-      if (!(t.v in FUNCS)) throw new FormulaError(`Unknown function "${t.v}"`, this.src);
+      if (!Object.hasOwn(FUNCS, t.v)) throw new FormulaError(`Unknown function "${t.v}"`, this.src);
+      const [min, max] = ARITY[t.v]!;
+      if (args.length < min || args.length > max) {
+        throw new FormulaError(`${t.v}() takes ${min === max ? "" : "at least "}${min} argument${min === 1 ? "" : "s"}, got ${args.length}`, this.src);
+      }
       return { k: "call", fn: t.v, args };
     }
     if (t.v === "(") {
@@ -171,6 +175,9 @@ const FUNCS: Record<string, (...a: number[]) => number> = {
   /** table(i, v1, v2, ...) -> v_i (1-based, clamped): level-indexed class tables. */
   table: (i, ...vals) => vals[Math.min(Math.max(Math.floor(i!), 1), vals.length) - 1] ?? 0,
 };
+
+/** [fewest, most] arguments for each function. */
+const ARITY: Record<string, [number, number]> = { floor: [1, 1], ceil: [1, 1], round: [1, 1], abs: [1, 1], min: [1, Infinity], max: [1, Infinity], clamp: [3, 3], if: [3, 3], table: [2, Infinity] };
 
 const cache = new Map<string, FormulaNode>();
 

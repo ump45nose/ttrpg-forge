@@ -31,6 +31,14 @@ describe("formula", () => {
     expect(evaluate("@nope + 1", r, { onUnknown: () => 0 })).toBe(1);
     expect(() => evaluate("1 +", r)).toThrow(FormulaError);
     expect(() => evaluate("evil(1)", r)).toThrow(/Unknown function/);
+    expect(() => evaluate("constructor(1)", r)).toThrow(/Unknown function/);
+  });
+  it("function arity is checked when parsing", () => {
+    for (const f of ["if(1, 2)", "clamp(5)", "min()", "max()", "floor(1, 2)", "round(1.5, 1)", "abs()", "table(1)"]) expect(() => evaluate(f, r), f).toThrow(FormulaError);
+    expect(() => evaluate("clamp(5)", r)).toThrow(/clamp\(\) takes 3 arguments, got 1/);
+    expect(() => evaluate("table(1)", r)).toThrow(/table\(\) takes at least 2 arguments, got 1/);
+    expect(() => formulaRefs("if(@prof)")).toThrow(FormulaError);
+    expect(evaluate("min(4) + max(1, 2, 3) + clamp(9, 1, 5) + table(2, 7, 8) + if(0, 1, 2)", r)).toBe(4 + 3 + 5 + 8 + 2);
   });
   it("refs & templates", () => {
     expect(formulaRefs("max(@a.b, @c) + @a.b").sort()).toEqual(["a.b", "c"]);
