@@ -8,7 +8,7 @@ import { Input, Textarea } from "../../../ui/Field";
 import { Tabs } from "../../../ui/Tabs";
 import { Field, MultiPick, Select } from "./fields";
 import { ActionForm, MechanicsEditor } from "./MechanicsEditor";
-import { DAMAGE_TYPES, EntityTags, ExtraNote, KitEditor, NameFields, useForm, useSkillOptions } from "./shared";
+import { ARMOR_CATEGORIES, DAMAGE_TYPES, EntityTags, ExtraNote, KitEditor, NameFields, useForm, useSkillOptions, WEAPON_CATEGORIES } from "./shared";
 import { backgroundToForm, formToBackground, formToItem, formToSpecies, hasOtherKit, itemToForm, localId, MASTERIES, RARITIES, speciesToForm, WEAPON_PROPS, type BackgroundForm, type ItemForm, type SpeciesForm } from "./templates";
 
 /* ---------------- background ---------------- */
@@ -130,7 +130,7 @@ export function ItemFormView({ e, locale, onChange }: { e: ItemEntity; locale: "
       {f.itemType === "weapon" && (
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <Tabs size="sm" items={(["simple", "martial"] as const).map((k) => ({ id: k, label: n.prof("weapon", k) }))} value={f.weaponCategory} onChange={(weaponCategory) => set({ weaponCategory })} />
+            <Tabs size="sm" items={WEAPON_CATEGORIES.map((k) => ({ id: k, label: n.prof("weapon", k) }))} value={f.weaponCategory} onChange={(weaponCategory) => set({ weaponCategory })} />
             <Tabs size="sm" items={(["melee", "ranged"] as const).map((k) => ({ id: k, label: t(`workshop.weaponKind.${k}`) }))} value={f.weaponKind} onChange={(weaponKind) => set({ weaponKind })} />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -161,7 +161,7 @@ export function ItemFormView({ e, locale, onChange }: { e: ItemEntity; locale: "
       )}
       {f.itemType === "armor" && (
         <div className="space-y-3">
-          <Tabs size="sm" items={(["light", "medium", "heavy", "shield"] as const).map((k) => ({ id: k, label: n.prof("armor", k) }))} value={f.armorCategory} onChange={(armorCategory) => set({ armorCategory, ac: armorCategory === "shield" ? 2 : f.ac })} />
+          <Tabs size="sm" items={ARMOR_CATEGORIES.map((k) => ({ id: k, label: n.prof("armor", k) }))} value={f.armorCategory} onChange={(armorCategory) => set({ armorCategory, ac: armorCategory === "shield" ? 2 : f.ac })} />
           <Field label={f.armorCategory === "shield" ? t("homebrew.acBonus") : t("homebrew.baseAc")} hint={f.armorCategory === "light" ? t("homebrew.acLight") : f.armorCategory === "medium" ? t("homebrew.acMedium") : undefined}>
             <Input type="number" inputMode="numeric" value={f.ac} onChange={(ev) => set({ ac: Number(ev.target.value) || 0 })} />
           </Field>

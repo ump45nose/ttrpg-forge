@@ -1,4 +1,4 @@
-import type { Ability, Activation, ChoiceSource, DamagePart, Entity, FeatEntity, Grant, LocalizedText, PackRegistry as Registry, RuleEntity, SpellEntity } from "@forge/core";
+import type { Ability, Activation, ChoiceGrant, ChoiceSource, DamagePart, Entity, FeatEntity, Grant, LocalizedText, PackRegistry as Registry, RuleEntity, SpellEntity } from "@forge/core";
 import { keepL, L, plain } from "./templates";
 
 /* ───────────── spells ───────────── */
@@ -172,6 +172,9 @@ export interface FeatForm {
   tags: string[];
 }
 
+/** "+1 to one of these abilities", as feats grant it. */
+export const abilityIncrease = (abilities: Ability[], id = "ability"): ChoiceGrant => ({ type: "choice", id, name: { en: "Ability Score Increase", zh: "属性值提升" }, count: 1, from: { kind: "ability", abilities, patterns: [[1]], cap: 20 } });
+
 const isFeatAsi = (g: Grant) => g.type === "choice" && g.id === "ability" && g.from.kind === "ability" && g.from.patterns.length === 1 && g.from.patterns[0]!.length === 1 && g.from.patterns[0]![0] === 1;
 
 export function featToForm(e: FeatEntity | undefined, locale: "en" | "zh"): FeatForm {
@@ -198,7 +201,7 @@ export function featToForm(e: FeatEntity | undefined, locale: "en" | "zh"): Feat
 
 export function formToFeat(f: FeatForm, base: FeatEntity | undefined, locale: "en" | "zh"): FeatEntity {
   const grants: Grant[] = [];
-  if (f.asi.length) grants.push({ type: "choice", id: "ability", name: { en: "Ability Score Increase", zh: "属性值提升" }, count: 1, from: { kind: "ability", abilities: f.asi, patterns: [[1]], cap: 20 } });
+  if (f.asi.length) grants.push(abilityIncrease(f.asi));
   grants.push(...f.grants);
   const prereq = f.prereqLevel > 0 || f.prereqFormula.trim() || f.prereqText.trim() ? { level: f.prereqLevel > 0 ? f.prereqLevel : undefined, formula: f.prereqFormula.trim() || undefined, text: keepL(base?.prereq?.text, locale, f.prereqText) } : undefined;
   return {

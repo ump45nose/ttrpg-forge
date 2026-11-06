@@ -9,11 +9,11 @@ import { Button } from "../../../ui/Button";
 import { cn } from "../../../ui/cn";
 import { Input } from "../../../ui/Field";
 import { Tabs } from "../../../ui/Tabs";
-import { choiceLists, spellLists, withChoiceLists } from "./contentTemplates";
+import { abilityIncrease, choiceLists, FEAT_CATEGORIES, spellLists, withChoiceLists } from "./contentTemplates";
 import { Field, LocalizedInput, MultiPick, Select, TagList, toFormula } from "./fields";
 import { JsonEditor, JsonGuard, useHold, useJsonScope } from "./JsonEditor";
 import { SoundField } from "../../../features/media/SoundField";
-import { EntityTags } from "./shared";
+import { ARMOR_CATEGORIES, DAMAGE_TYPES, EntityTags, useSkillOptions, WEAPON_CATEGORIES } from "./shared";
 import { L, localId } from "./templates";
 
 /**
@@ -22,9 +22,7 @@ import { L, localId } from "./templates";
  * a form; anything else is edited as JSON, so no mechanic is out of reach.
  */
 
-const rid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 7)}`;
 const LONG = [{ on: "long" as const, amount: "all" as const }];
-const DAMAGE = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"];
 
 type Template = "modifier" | "proficiency" | "resource" | "action" | "spell" | "tag" | "choice-skill" | "choice-feat" | "choice-spell" | "choice-ability" | "json";
 const TEMPLATES: Template[] = ["modifier", "proficiency", "resource", "action", "spell", "tag", "choice-skill", "choice-feat", "choice-spell", "choice-ability", "json"];
@@ -36,21 +34,21 @@ function fromTemplate(tpl: Template, ctx: MechanicsContext): Grant {
     case "proficiency":
       return { type: "proficiency", kind: "skill", key: "athletics" };
     case "resource":
-      return { type: "resource", id: rid("uses"), name: L("?"), max: 1, recovery: LONG };
+      return { type: "resource", id: localId("uses"), name: L("?"), max: 1, recovery: LONG };
     case "action":
-      return { type: "action", action: { id: rid("act"), name: L("?"), activation: "action", category: "feature" } };
+      return { type: "action", action: { id: localId("act"), name: L("?"), activation: "action", category: "feature" } };
     case "spell":
       return { type: "spell", spell: "", alwaysPrepared: true };
     case "tag":
       return { type: "tag", tag: "resist:fire" };
     case "choice-skill":
-      return { type: "choice", id: rid("skills"), name: { en: "Skills", zh: "技能" }, count: 1, from: { kind: "proficiency", profKind: "skill", keys: "any" } };
+      return { type: "choice", id: localId("skills"), name: { en: "Skills", zh: "技能" }, count: 1, from: { kind: "proficiency", profKind: "skill", keys: "any" } };
     case "choice-feat":
-      return { type: "choice", id: rid("feat"), name: { en: "Feat", zh: "专长" }, count: 1, from: { kind: "entity", entityType: "feat", tags: ["general"] } };
+      return { type: "choice", id: localId("feat"), name: { en: "Feat", zh: "专长" }, count: 1, from: { kind: "entity", entityType: "feat", tags: ["general"] } };
     case "choice-spell":
-      return { type: "choice", id: rid("spells"), name: { en: "Spells", zh: "法术" }, count: 1, from: { kind: "entity", entityType: "spell", tags: [ctx.spellList ?? "wizard"], minLevel: 0, maxLevel: 0 } };
+      return { type: "choice", id: localId("spells"), name: { en: "Spells", zh: "法术" }, count: 1, from: { kind: "entity", entityType: "spell", tags: [ctx.spellList ?? "wizard"], minLevel: 0, maxLevel: 0 } };
     case "choice-ability":
-      return { type: "choice", id: rid("ability"), name: { en: "Ability Score Increase", zh: "属性值提升" }, count: 1, from: { kind: "ability", abilities: [...ABILITIES], patterns: [[1]], cap: 20 } };
+      return abilityIncrease([...ABILITIES], localId("ability"));
     case "json":
       return { type: "tag", tag: "my-flag" };
   }
@@ -318,10 +316,11 @@ export function FormulaHint({ ctx }: { ctx?: MechanicsContext }) {
 
 function useProfKeys(kind: ProficiencyGrant["kind"]): { id: string; label: string }[] | "search" | "text" {
   const n = useNames();
+  const skills = useSkillOptions();
   if (kind === "save") return ABILITIES.map((a) => ({ id: a, label: n.ability(a) }));
-  if (kind === "skill") return Object.keys(n.engine.reg.system.skills).map((k) => ({ id: k, label: n.prof("skill", k) }));
-  if (kind === "armor") return ["light", "medium", "heavy", "shield"].map((k) => ({ id: k, label: n.prof("armor", k) }));
-  if (kind === "weapon") return ["simple", "martial"].map((k) => ({ id: k, label: n.prof("weapon", k) }));
+  if (kind === "skill") return skills;
+  if (kind === "armor") return ARMOR_CATEGORIES.map((k) => ({ id: k, label: n.prof("armor", k) }));
+  if (kind === "weapon") return WEAPON_CATEGORIES.map((k) => ({ id: k, label: n.prof("weapon", k) }));
   if (kind === "language") return Object.keys(LANGUAGES_5E).map((k) => ({ id: k, label: n.prof("language", k) }));
   return "search";
 }
@@ -455,7 +454,7 @@ export function ActionForm({ g, onChange, resources, bare = false }: { g: Action
           <Input value={dmg?.dice ?? ""} placeholder="2d6 + @ability.str.mod" onChange={(e) => set({ damage: e.target.value ? [{ dice: e.target.value, type: dmg?.type ?? dmgType }, ...(a.damage?.slice(1) ?? [])] : undefined })} />
         </Field>
         <Field label={t("homebrew.damageType")}>
-          <Select value={dmg?.type ?? dmgType} onChange={(type) => (dmg ? set({ damage: [{ ...dmg, type }, ...(a.damage?.slice(1) ?? [])] }) : setDmgType(type))} options={[...DAMAGE, "weapon"].map((d) => ({ id: d, label: n.damage(d) }))} />
+          <Select value={dmg?.type ?? dmgType} onChange={(type) => (dmg ? set({ damage: [{ ...dmg, type }, ...(a.damage?.slice(1) ?? [])] }) : setDmgType(type))} options={[...DAMAGE_TYPES, "weapon"].map((d) => ({ id: d, label: n.damage(d) }))} />
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -514,7 +513,7 @@ function SpellGrantForm({ g, onChange }: { g: SpellGrant; onChange: (g: Grant) =
 
 /* ───────────── tag ───────────── */
 
-const TAG_SUGGEST = [...DAMAGE.map((d) => `resist:${d}`), ...DAMAGE.map((d) => `immune:${d}`), "immune:charmed", "immune:frightened", "immune:poisoned", "adv:save.wis", "adv:initiative", "attacks:2"];
+const TAG_SUGGEST = [...DAMAGE_TYPES.map((d) => `resist:${d}`), ...DAMAGE_TYPES.map((d) => `immune:${d}`), "immune:charmed", "immune:frightened", "immune:poisoned", "adv:save.wis", "adv:initiative", "attacks:2"];
 
 function TagForm({ tag, onChange }: { tag: string; onChange: (t: string) => void }) {
   const t = useT();
@@ -546,6 +545,7 @@ function ChoiceForm({ g, onChange }: { g: ChoiceGrant; onChange: (g: Grant) => v
   const lists = useMemo(() => spellLists(n.engine.reg), [n.engine]);
   const isList = (tag: string) => lists.some((l) => l.id === tag);
   const masteryWeapon = useItemKeyFilter("mastery");
+  const skills = useSkillOptions();
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
@@ -561,7 +561,7 @@ function ChoiceForm({ g, onChange }: { g: ChoiceGrant; onChange: (g: Grant) => v
           <Select value={from.profKind} onChange={(profKind) => setFrom({ profKind, keys: "any" })} options={(["skill", "tool", "language", "weapon", "armor", "save", "mastery"] as const).map((k) => ({ id: k, label: n.profKind(k) }))} />
           {from.profKind === "skill" && (
             <Field label={t("workshop.fromList")} hint={t("workshop.emptyAny")}>
-              <MultiPick options={Object.keys(n.engine.reg.system.skills).map((k) => ({ id: k, label: n.prof("skill", k) }))} value={from.keys === "any" ? [] : from.keys} onChange={(keys) => setFrom({ keys: keys.length ? keys : "any" })} />
+              <MultiPick options={skills} value={from.keys === "any" ? [] : from.keys} onChange={(keys) => setFrom({ keys: keys.length ? keys : "any" })} />
             </Field>
           )}
           {from.profKind === "mastery" && (
@@ -579,7 +579,7 @@ function ChoiceForm({ g, onChange }: { g: ChoiceGrant; onChange: (g: Grant) => v
         </>
       )}
       {from.kind === "entity" && from.entityType === "feat" && (
-        <Select value={from.tags?.[0] ?? "general"} onChange={(c) => setFrom({ tags: [c] })} options={(["origin", "general", "fighting-style", "epic-boon"] as const).map((c) => ({ id: c, label: t(`workshop.featCat.${c}`) }))} />
+        <Select value={from.tags?.[0] ?? "general"} onChange={(c) => setFrom({ tags: [c] })} options={FEAT_CATEGORIES.map((c) => ({ id: c, label: t(`workshop.featCat.${c}`) }))} />
       )}
       {from.kind === "entity" && from.entityType === "spell" && (
         <>

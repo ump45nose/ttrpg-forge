@@ -1,5 +1,5 @@
 import type { Ability, CasterProgression, ClassEntity, Formula, Grant, SpellcastingGrant, SubclassEntity } from "@forge/core";
-import { keepL, kitGrant, L, newLocalId, parseKit, plain, type KitForm } from "./templates";
+import { keepL, kitGrant, L, localId, newLocalId, parseKit, plain, type KitForm } from "./templates";
 
 /**
  * Class / subclass form <-> entity. The form owns the parts it can model (proficiencies,
@@ -300,4 +300,4 @@ export function formToSubclass(f: SubclassForm, base?: SubclassEntity, locale: "
 }
 
 /** A fresh feature grant for a level row. */
-export const newFeature = (name = ""): Grant => ({ type: "feature", id: `f-${Math.random().toString(36).slice(2, 8)}`, name: L(name || "?"), grants: [] });
+export const newFeature = (name = ""): Grant => ({ type: "feature", id: localId("f"), name: L(name || "?"), grants: [] });

@@ -1,4 +1,5 @@
 import type { Entity, EntityType, LocalizedText } from "@forge/core";
+import { ART_REF } from "../../../ui/Art";
 import { defaultClassForm, formToClass, formToSubclass, slugOf } from "./classTemplate";
 import { featToForm, formToFeat, formToRule, formToSpell, ruleToForm, spellToForm } from "./contentTemplates";
 import { backgroundToForm, formToBackground, formToItem, formToSpecies, itemToForm, newLocalId, speciesToForm } from "./templates";
@@ -61,7 +62,7 @@ export function cloneEntity(base: Entity): Entity {
     for (const gs of Object.values(copy.levels))
       for (const g of gs) if (g.type === "choice" && g.id === "subclass" && g.from.kind === "entity") g.from.tags = [slugOf(id)];
   // a copy keeps showing the original's painting until it gets its own picture
-  return { ...copy, id, name: suffix(base.name, "*"), source: base.id, art: copy.art ?? `art:${base.id}` };
+  return { ...copy, id, name: suffix(base.name, "*"), source: base.id, art: copy.art ?? `${ART_REF}${base.id}` };
 }
 
 /** Same id: saved into a user pack, it replaces the original everywhere (a house rule). */

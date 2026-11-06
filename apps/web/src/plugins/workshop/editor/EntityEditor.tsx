@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { CreateRequest } from "../../../app/creator";
 import { useL, useT } from "../../../app/i18n";
 import { LOCAL_PACK_ID, useEngine, usePacks } from "../../../app/packs";
+import { ART_REF } from "../../../ui/Art";
 import { Button } from "../../../ui/Button";
 import { Sheet } from "../../../ui/Sheet";
 import { Tabs } from "../../../ui/Tabs";
@@ -65,7 +66,7 @@ export function EntityEditor({ req, onClose }: { req: CreateRequest | null; onCl
 
   // a picture is a long data URL: keep it out of the JSON text (the placeholder stands for "unchanged")
   const jsonValue = useMemo(
-    () => (entity ? { ...entity, art: media.art && !media.art.startsWith("art:") ? PICTURE_PLACEHOLDER : media.art, sound: media.sound ? SOUND_PLACEHOLDER : undefined } : null),
+    () => (entity ? { ...entity, art: media.art && !media.art.startsWith(ART_REF) ? PICTURE_PLACEHOLDER : media.art, sound: media.sound ? SOUND_PLACEHOLDER : undefined } : null),
     [entity, media],
   ) as Entity;
 

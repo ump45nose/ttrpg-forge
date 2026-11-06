@@ -1,4 +1,4 @@
-import { EntitySchema, type Entity } from "@forge/core";
+import { EntitySchema, type ArmorProps, type Entity, type WeaponProps } from "@forge/core";
 import { useMemo, useState } from "react";
 import { useT } from "../../../app/i18n";
 import { EntitySearch } from "../../../features/common/EntitySearch";
@@ -11,6 +11,8 @@ import { Field, TagList } from "./fields";
 import type { Kit } from "./templates";
 
 export const DAMAGE_TYPES = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"];
+export const WEAPON_CATEGORIES: readonly WeaponProps["category"][] = ["simple", "martial"];
+export const ARMOR_CATEGORIES: readonly ArmorProps["category"][] = ["light", "medium", "heavy", "shield"];
 
 export const parseEntity = (v: unknown) => {
   const r = EntitySchema.safeParse(v);

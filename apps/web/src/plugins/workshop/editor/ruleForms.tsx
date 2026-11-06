@@ -12,9 +12,11 @@ import { Field, MultiPick, Select, toFormula } from "./fields";
 import { JsonGuard, useHold, useJsonScope } from "./JsonEditor";
 import { LevelsEditor } from "./LevelsEditor";
 import { FormulaHint, MechanicsEditor } from "./MechanicsEditor";
-import { DAMAGE_TYPES, EntityTags, KitEditor, NameFields, useForm, useSkillOptions } from "./shared";
+import { ARMOR_CATEGORIES, DAMAGE_TYPES, EntityTags, KitEditor, NameFields, useForm, useSkillOptions, WEAPON_CATEGORIES } from "./shared";
 
 type Props<E> = { e: E; locale: "en" | "zh"; onChange: (e: Entity) => void };
+
+const isCategory = (w: string) => WEAPON_CATEGORIES.some((c) => c === w);
 
 const ACCENTS = ["#b91c1c", "#c2410c", "#ca8a04", "#15803d", "#0e7490", "#1d4ed8", "#6d28d9", "#be185d", "#57534e"];
 
@@ -107,10 +109,10 @@ export function ClassFormView({ e, locale, onChange }: Props<ClassEntity>) {
             <MultiPick options={ABILITIES.map((a) => ({ id: a, label: n.ability(a) }))} value={f.saves} onChange={(saves) => set({ saves })} />
           </Field>
           <Field label={t("profKind.armor")}>
-            <MultiPick options={["light", "medium", "heavy", "shield"].map((k) => ({ id: k, label: n.prof("armor", k) }))} value={f.armor} onChange={(armor) => set({ armor })} />
+            <MultiPick options={ARMOR_CATEGORIES.map((k) => ({ id: k, label: n.prof("armor", k) }))} value={f.armor} onChange={(armor) => set({ armor })} />
           </Field>
           <Field label={t("profKind.weapon")}>
-            <MultiPick options={["simple", "martial"].map((k) => ({ id: k, label: n.prof("weapon", k) }))} value={f.weapons.filter((w) => w === "simple" || w === "martial")} onChange={(w) => set({ weapons: [...w, ...f.weapons.filter((x) => x !== "simple" && x !== "martial")] })} />
+            <MultiPick options={WEAPON_CATEGORIES.map((k) => ({ id: k, label: n.prof("weapon", k) }))} value={f.weapons.filter(isCategory)} onChange={(w) => set({ weapons: [...w, ...f.weapons.filter((x) => !isCategory(x))] })} />
           </Field>
           <Field label={t("profKind.tool")} hint={t("common.optional")}>
             <EntityTags ids={f.tools} type="item" filter={isTool} onChange={(tools) => set({ tools })} />
