@@ -73,6 +73,8 @@ export function MechanicsEditor({ grants, onChange, ctx = {}, emptyHint }: { gra
   const t = useT();
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  // the "JSON" template's placeholder grant has a form, but its row should start as JSON
+  const [jsonRow, setJsonRow] = useState<string | null>(null);
   const keys = useRowKeys(grants.length);
   // only the open row shows an editor, so only it can hold invalid JSON
   const scope = useJsonScope();
@@ -89,6 +91,7 @@ export function MechanicsEditor({ grants, onChange, ctx = {}, emptyHint }: { gra
             key={keys[i]}
             g={g}
             open={open === keys[i]}
+            startJson={jsonRow === keys[i]}
             onToggle={() => hold(() => setOpen(open === keys[i] ? null : keys[i]!))}
             hold={hold}
             onChange={(x) => set(i, x)}
@@ -113,6 +116,7 @@ export function MechanicsEditor({ grants, onChange, ctx = {}, emptyHint }: { gra
                     const key = localId("row");
                     keys.push(key);
                     onChange([...grants, fromTemplate(tpl, ctx)]);
+                    if (tpl === "json") setJsonRow(key);
                     if (!scope.holding) setOpen(key);
                     setAdding(false);
                   }}
@@ -132,9 +136,9 @@ export function MechanicsEditor({ grants, onChange, ctx = {}, emptyHint }: { gra
   );
 }
 
-function GrantRow({ g, open, onToggle, hold, onChange, onRemove, resources, ctx }: { g: Grant; open: boolean; onToggle: () => void; hold: (fn: () => void) => void; onChange: (g: Grant) => void; onRemove: () => void; resources: ResourceGrant[]; ctx: MechanicsContext }) {
+function GrantRow({ g, open, startJson, onToggle, hold, onChange, onRemove, resources, ctx }: { g: Grant; open: boolean; startJson: boolean; onToggle: () => void; hold: (fn: () => void) => void; onChange: (g: Grant) => void; onRemove: () => void; resources: ResourceGrant[]; ctx: MechanicsContext }) {
   const t = useT();
-  const [json, setJson] = useState(false);
+  const [json, setJson] = useState(startJson);
   const summary = useGrantSummary()(g);
   const hasForm = formFor(g) !== null;
   return (
