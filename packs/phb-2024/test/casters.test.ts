@@ -2,7 +2,8 @@ import { Engine, localize, type Sheet } from "@forge/core";
 import { srd52 } from "@forge/pack-srd52";
 import { describe, expect, it } from "vitest";
 import { quickBuild } from "../../srd-5.2.1/test/autofill";
-import { buildPhbPack, type PhbData } from "../src";
+import type { PhbData } from "../src";
+import { buildPhbPack } from "../src/build";
 
 const files = import.meta.glob<PhbData>("../src/generated/phb.json", { eager: true, import: "default" });
 const data = Object.values(files)[0];

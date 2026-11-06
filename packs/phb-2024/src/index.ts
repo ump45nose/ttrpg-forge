@@ -1,7 +1,6 @@
 import type { RulePack } from "@forge/core";
 import type { PhbData } from "./data";
 
-export { buildPhbPack } from "./build";
 export type { PhbData } from "./data";
 
 /*

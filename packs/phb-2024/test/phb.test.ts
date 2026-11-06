@@ -1,7 +1,8 @@
 import { applyOps, emptyBuild, Engine, localize, parseRulePack, type BuildOp } from "@forge/core";
 import { srd52 } from "@forge/pack-srd52";
 import { describe, expect, it } from "vitest";
-import { buildPhbPack, type PhbData } from "../src";
+import type { PhbData } from "../src";
+import { buildPhbPack } from "../src/build";
 
 // the generated data is local-only; without it there is nothing to test
 const files = import.meta.glob<PhbData>("../src/generated/phb.json", { eager: true, import: "default" });
