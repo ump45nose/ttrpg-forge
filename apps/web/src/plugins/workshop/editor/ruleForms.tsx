@@ -9,6 +9,7 @@ import { Tabs } from "../../../ui/Tabs";
 import { asiAt, classToForm, DEFAULT_ASI, defaultCaster, formToClass, formToSubclass, generatedSpellChoices, levelsAboveMax, parseTable, PRESET_TABLES, reparentTags, slugOf, subclassToForm, tableFormula, type CasterForm, type ClassForm, type SubclassForm } from "./classTemplate";
 import { CAST_TEXT, FEAT_CATEGORIES, featToForm, formToFeat, formToRule, formToSpell, ruleToForm, SCHOOLS, spellLists, spellToForm, TERM_CATEGORIES, type FeatForm, type RuleForm, type SpellForm } from "./contentTemplates";
 import { Field, MultiPick, Select, toFormula } from "./fields";
+import { JsonGuard, useHold, useJsonScope } from "./JsonEditor";
 import { LevelsEditor } from "./LevelsEditor";
 import { FormulaHint, MechanicsEditor } from "./MechanicsEditor";
 import { DAMAGE_TYPES, EntityTags, KitEditor, NameFields, useForm, useSkillOptions } from "./shared";
@@ -36,6 +37,8 @@ export function ClassFormView({ e, locale, onChange }: Props<ClassEntity>) {
   const n = useNames();
   const skills = useSkillOptions();
   const [tab, setTab] = useState<ClassTab>("basics");
+  const scope = useJsonScope();
+  const hold = useHold(scope.holding);
   const [f, set] = useForm<ClassForm>(() => classToForm(e, locale), (x) => formToClass(x, e, locale), onChange);
   const slug = slugOf(f.id);
   const isTool = (id: string) => n.engine.reg.getOf("item", id)?.itemType === "tool";
@@ -56,7 +59,8 @@ export function ClassFormView({ e, locale, onChange }: Props<ClassEntity>) {
 
   return (
     <div className="space-y-5">
-      <Tabs size="sm" items={(["basics", "gear", "magic", "levels"] as const).map((k) => ({ id: k, label: t(`workshop.classTab.${k}`) }))} value={tab} onChange={setTab} />
+      <Tabs size="sm" items={(["basics", "gear", "magic", "levels"] as const).map((k) => ({ id: k, label: t(`workshop.classTab.${k}`) }))} value={tab} onChange={(v) => hold(() => setTab(v))} />
+      <JsonGuard.Provider value={scope.report}>
       {tab === "basics" && (
         <div className="space-y-5">
           <NameFields name={f.name} summary={f.summary} text={f.text} onChange={set} />
@@ -145,6 +149,7 @@ export function ClassFormView({ e, locale, onChange }: Props<ClassEntity>) {
       {tab === "magic" && <CasterEditor slug={slug} caster={f.caster} onChange={(caster) => set({ caster })} />}
 
       {tab === "levels" && <LevelsEditor levels={f.levels} onChange={(levels) => set({ levels })} to={f.maxLevel} generated={generated} ctx={{ classSlug: slug, spellList: f.caster?.list }} />}
+      </JsonGuard.Provider>
     </div>
   );
 }

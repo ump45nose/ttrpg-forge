@@ -10,7 +10,7 @@ import { Tabs } from "../../../ui/Tabs";
 import { toast } from "../../../ui/Toast";
 import { blankEntity, cloneEntity, isWorkshopType, overrideEntity } from "./factory";
 import { Field, Select, useLocale } from "./fields";
-import { JsonEditor, JsonGuard, useJsonGuard } from "./JsonEditor";
+import { JsonEditor, JsonGuard, useHold, useJsonGuard } from "./JsonEditor";
 import { MediaFields } from "./MediaFields";
 import { BackgroundFormView, ItemFormView, SpeciesFormView } from "./originForms";
 import { ClassFormView, FeatFormView, RuleFormView, SpellFormView, SubclassFormView } from "./ruleForms";
@@ -52,6 +52,7 @@ export function EntityEditor({ req, onClose }: { req: CreateRequest | null; onCl
   const [media, setMedia] = useState<Pick<Entity, "art" | "sound">>({});
   // invalid JSON must never "save" the last valid version and close: keep the text, refuse to save
   const guard = useJsonGuard();
+  const hold = useHold(guard.holding);
   // unsaved work: the entity as it was opened, and whether the user has touched anything since
   const [baseline, setBaseline] = useState("");
   // a ref, not state: re-rendering in the middle of an input event would undo the keystroke
@@ -157,7 +158,9 @@ export function EntityEditor({ req, onClose }: { req: CreateRequest | null; onCl
         ]}
         value={tab}
         onChange={(v) => {
-          if (v === "form") setFormKey((k) => k + 1);
+          // leaving the form unmounts its own JSON editors
+          if (v === "json") return hold(() => setTab(v));
+          setFormKey((k) => k + 1);
           setTab(v);
         }}
       />

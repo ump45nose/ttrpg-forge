@@ -6,6 +6,7 @@ import { Button } from "../../../ui/Button";
 import { cn } from "../../../ui/cn";
 import { newFeature } from "./classTemplate";
 import { LocalizedInput, LocalizedTextarea, Select, useLocale } from "./fields";
+import { JsonGuard, useHold, useJsonScope } from "./JsonEditor";
 import { MechanicsEditor, type MechanicsContext } from "./MechanicsEditor";
 import { L, plain } from "./templates";
 
@@ -91,11 +92,13 @@ function FeatureCard({ f, onChange, onRemove, ctx }: { f: FeatureGrant; onChange
   const locale = useLocale();
   const isNew = plain(f.name, locale) === "";
   const [open, setOpen] = useState(isNew);
+  const scope = useJsonScope();
+  const hold = useHold(scope.holding);
   const n = f.grants?.length ?? 0;
   return (
     <div className={cn("rounded-xl border bg-surface/60", open ? "border-line-strong" : "border-line")}>
       <div className="flex items-center gap-2 py-2 pr-1 pl-3">
-        <button type="button" onClick={() => setOpen(!open)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+        <button type="button" onClick={() => hold(() => setOpen(!open))} className="flex min-w-0 flex-1 items-center gap-2 text-left">
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium text-ink">{plain(f.name, locale) || t("workshop.untitled")}</span>
             {!open && f.text && <span className="block truncate text-xs text-ink-3">{plain(f.text, locale)}</span>}
@@ -113,7 +116,9 @@ function FeatureCard({ f, onChange, onRemove, ctx }: { f: FeatureGrant; onChange
           <LocalizedTextarea value={f.text} placeholder={t("homebrew.traitText")} onChange={(text) => onChange({ ...f, text })} />
           <div>
             <div className="mb-1 text-xs font-medium text-ink-2">{t("workshop.mechanics")}</div>
-            <MechanicsEditor grants={f.grants ?? []} onChange={(grants) => onChange({ ...f, grants })} ctx={ctx} emptyHint={t("workshop.mechanicsEmpty")} />
+            <JsonGuard.Provider value={scope.report}>
+              <MechanicsEditor grants={f.grants ?? []} onChange={(grants) => onChange({ ...f, grants })} ctx={ctx} emptyHint={t("workshop.mechanicsEmpty")} />
+            </JsonGuard.Provider>
           </div>
         </div>
       )}

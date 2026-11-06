@@ -207,7 +207,7 @@ export const zh: Messages = {
   alignment: { LG: "守序善良", NG: "中立善良", CG: "混乱善良", LN: "守序中立", N: "绝对中立", CN: "混乱中立", LE: "守序邪恶", NE: "中立邪恶", CE: "混乱邪恶" },
   plugins: { pageMissing: "这个页面由插件提供，但插件未启用。可以在设置中重新启用。" },
   workshop: {
-    fixJsonFirst: "高级 JSON 有错误，修正后才能保存", discardInvalid: "高级 JSON 里还有未修正的错误，关闭会丢掉这些修改。确定关闭吗？", jsonDraftKept: "高级 JSON 里有未生效的修改（格式有误）。在这里改动表单会放弃它们。", backToJson: "回到 JSON", discard: "放弃修改", discardChanges: "还有未保存的修改，关闭会丢掉它们。确定关闭吗？", restore: "恢复原版",
+    fixJsonFirst: "高级 JSON 有错误，修正后才能保存", fixJsonToLeave: "这段 JSON 有错误，请先修正（或删除该条目）：现在收起会丢掉已输入的内容。", discardInvalid: "高级 JSON 里还有未修正的错误，关闭会丢掉这些修改。确定关闭吗？", jsonDraftKept: "高级 JSON 里有未生效的修改（格式有误）。在这里改动表单会放弃它们。", backToJson: "回到 JSON", discard: "放弃修改", discardChanges: "还有未保存的修改，关闭会丢掉它们。确定关闭吗？", restore: "恢复原版",
     title: "创造工坊", intro: "在这里创作或改造规则内容：职业、子职、法术、专长、种族、背景、物品与术语。作品保存在本机的规则包里，车卡时立即可用，也能导出分享给同团的朋友。",
     settingsHint: "创作职业、法术、装备等自定义规则 · 已有 {{n}} 项", create: "新建", mine: "我的作品", all: "全部", empty: "还没有作品。从上面选一种类型开始，或在车卡时点「＋ 自定义」。", noMatch: "没有匹配的作品",
     remix: "改造现有内容", remixShort: "改造", sections: "页面分区", remixHint: "搜索内置内容：「复制为新」得到一份独立的新内容；「村规覆盖」则用你的版本替换原版（删除覆盖即可恢复）。", remixSearch: "搜索职业、法术、专长、物品…",

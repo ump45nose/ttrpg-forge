@@ -11,7 +11,7 @@ import { Input } from "../../../ui/Field";
 import { Tabs } from "../../../ui/Tabs";
 import { choiceLists, spellLists, withChoiceLists } from "./contentTemplates";
 import { Field, LocalizedInput, MultiPick, Select, TagList, toFormula } from "./fields";
-import { JsonEditor } from "./JsonEditor";
+import { JsonEditor, JsonGuard, useHold, useJsonScope } from "./JsonEditor";
 import { SoundField } from "../../../features/media/SoundField";
 import { EntityTags } from "./shared";
 import { L, localId } from "./templates";
@@ -76,27 +76,33 @@ export function MechanicsEditor({ grants, onChange, ctx = {}, emptyHint }: { gra
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const keys = useRowKeys(grants.length);
+  // only the open row shows an editor, so only it can hold invalid JSON
+  const scope = useJsonScope();
+  const hold = useHold(scope.holding);
   const resources = grants.flatMap((g) => (g.type === "resource" ? [g] : []));
   const set = (i: number, g: Grant) => onChange(grants.map((x, j) => (j === i ? g : x)));
 
   return (
     <div className="space-y-1.5">
       {!grants.length && emptyHint && <p className="text-xs text-ink-3">{emptyHint}</p>}
-      {grants.map((g, i) => (
-        <GrantRow
-          key={keys[i]}
-          g={g}
-          open={open === keys[i]}
-          onToggle={() => setOpen(open === keys[i] ? null : keys[i]!)}
-          onChange={(x) => set(i, x)}
-          onRemove={() => {
-            keys.splice(i, 1);
-            onChange(grants.filter((_, j) => j !== i));
-          }}
-          resources={resources}
-          ctx={ctx}
-        />
-      ))}
+      <JsonGuard.Provider value={scope.report}>
+        {grants.map((g, i) => (
+          <GrantRow
+            key={keys[i]}
+            g={g}
+            open={open === keys[i]}
+            onToggle={() => hold(() => setOpen(open === keys[i] ? null : keys[i]!))}
+            hold={hold}
+            onChange={(x) => set(i, x)}
+            onRemove={() => {
+              keys.splice(i, 1);
+              onChange(grants.filter((_, j) => j !== i));
+            }}
+            resources={resources}
+            ctx={ctx}
+          />
+        ))}
+      </JsonGuard.Provider>
       <AnimatePresence initial={false}>
         {adding && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
@@ -109,7 +115,7 @@ export function MechanicsEditor({ grants, onChange, ctx = {}, emptyHint }: { gra
                     const key = localId("row");
                     keys.push(key);
                     onChange([...grants, fromTemplate(tpl, ctx)]);
-                    setOpen(key);
+                    if (!scope.holding) setOpen(key);
                     setAdding(false);
                   }}
                   className="h-8 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink-2 hover:border-accent hover:text-ink"
@@ -128,7 +134,7 @@ export function MechanicsEditor({ grants, onChange, ctx = {}, emptyHint }: { gra
   );
 }
 
-function GrantRow({ g, open, onToggle, onChange, onRemove, resources, ctx }: { g: Grant; open: boolean; onToggle: () => void; onChange: (g: Grant) => void; onRemove: () => void; resources: ResourceGrant[]; ctx: MechanicsContext }) {
+function GrantRow({ g, open, onToggle, hold, onChange, onRemove, resources, ctx }: { g: Grant; open: boolean; onToggle: () => void; hold: (fn: () => void) => void; onChange: (g: Grant) => void; onRemove: () => void; resources: ResourceGrant[]; ctx: MechanicsContext }) {
   const t = useT();
   const [json, setJson] = useState(false);
   const summary = useGrantSummary()(g);
@@ -149,7 +155,7 @@ function GrantRow({ g, open, onToggle, onChange, onRemove, resources, ctx }: { g
         <div className="space-y-3 border-t border-line px-3 pt-3 pb-3">
           {hasForm && (
             <div className="flex justify-end">
-              <button type="button" onClick={() => setJson(!json)} className="inline-flex items-center gap-1 text-xs text-ink-3 hover:text-ink">
+              <button type="button" onClick={() => hold(() => setJson(!json))} className="inline-flex items-center gap-1 text-xs text-ink-3 hover:text-ink">
                 <Code2 size={13} /> {json ? t("homebrew.formTab") : "JSON"}
               </button>
             </div>

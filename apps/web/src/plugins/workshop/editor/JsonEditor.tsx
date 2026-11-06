@@ -1,7 +1,8 @@
 import { CircleCheck, TriangleAlert } from "lucide-react";
-import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { useT } from "../../../app/i18n";
 import { cn } from "../../../ui/cn";
+import { toast } from "../../../ui/Toast";
 
 /** Text that doesn't parse or validate yet, kept so nothing the user typed is lost. */
 export interface JsonDraft {
@@ -102,18 +103,39 @@ export function JsonEditor<T>({
   );
 }
 
+/**
+ * Invalid JSON editors inside one part of a form (a grant row, a feature card, a tab), passed
+ * on to the enclosing part. While `holding`, that part must stay open: hiding it would unmount
+ * the editors and drop what was typed.
+ */
+export function useJsonScope() {
+  const parent = useContext(JsonGuard);
+  const [invalid, setInvalid] = useState<ReadonlySet<string>>(new Set());
+  const report = useCallback(
+    (id: string, bad: boolean) => {
+      setInvalid((s) => {
+        if (s.has(id) === bad) return s;
+        const next = new Set(s);
+        if (bad) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+      parent?.(id, bad);
+    },
+    [parent],
+  );
+  return { report, holding: invalid.size > 0 };
+}
+
+/** `hold(fn)` runs fn (which hides part of the form) unless JSON in that part is invalid; then it says why not. */
+export function useHold(holding: boolean) {
+  const t = useT();
+  return (fn: () => void) => (holding ? toast({ content: t("workshop.fixJsonToLeave"), tone: "bad" }, 6000) : fn());
+}
+
 /** Tracks invalid JSON in an editor: the draft of the main JSON tab plus any nested editors. */
 export function useJsonGuard() {
   const [draft, setDraft] = useState<JsonDraft | null>(null);
-  const [nested, setNested] = useState<ReadonlySet<string>>(new Set());
-  const report = useRef((id: string, invalid: boolean) =>
-    setNested((s) => {
-      if (s.has(id) === invalid) return s;
-      const next = new Set(s);
-      if (invalid) next.add(id);
-      else next.delete(id);
-      return next;
-    }),
-  ).current;
-  return { draft, setDraft, report, invalid: !!draft || nested.size > 0, reset: () => setDraft(null) };
+  const { report, holding } = useJsonScope();
+  return { draft, setDraft, report, holding, invalid: !!draft || holding, reset: () => setDraft(null) };
 }
