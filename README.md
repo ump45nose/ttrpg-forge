@@ -35,7 +35,7 @@
 
 ## 快速开始（开发者）
 
-要求：Node 20+ 和 [pnpm](https://pnpm.io)。
+要求：Node 22（≥ 22.12）、24 或 26+（推荐 24，与 CI 一致；vitest 5 不支持 Node 20、23、25）和 [pnpm](https://pnpm.io)。
 
 ```bash
 pnpm install
