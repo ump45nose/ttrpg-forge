@@ -39,11 +39,13 @@ function blurb(text: string): string {
 }
 
 export function buildSpells(spells: PhbSpell[], base: Map<string, Entity>): Entity[] {
+  const derived = new Set([...Object.values(LIST_ZH), ...Object.values(SCHOOL_ZH), "concentration", "ritual"]);
   return spells.map((sp): Entity => {
     const id = `spell:${slug(sp.en)}`;
     const prev = base.get(id) as SpellEntity | undefined;
     const lists = sp.lists.map((l) => LIST_ZH[l]).filter((x): x is string => !!x);
-    const extraTags = (prev?.tags ?? []).filter((t) => !Object.values(LIST_ZH).includes(t));
+    const school = SCHOOL_ZH[sp.school] ?? prev?.school ?? sp.school;
+    const extraTags = (prev?.tags ?? []).filter((t) => !derived.has(t));
     return {
       ...(prev ?? guessMechanics(sp)),
       id,
@@ -51,7 +53,7 @@ export function buildSpells(spells: PhbSpell[], base: Map<string, Entity>): Enti
       name: bi(enOf(prev?.name) ?? sp.en, sp.zh),
       summary: prev?.summary ?? bi(undefined, blurb(sp.text)),
       level: sp.level,
-      school: SCHOOL_ZH[sp.school] ?? prev?.school ?? sp.school,
+      school,
       castingTime: bi(enOf(prev?.castingTime) ?? headerEn(sp.castingTime), sp.castingTime),
       activation: prev?.activation ?? activationOf(sp.castingTime),
       range: bi(enOf(prev?.range) ?? headerEn(sp.range), sp.range),
@@ -59,8 +61,9 @@ export function buildSpells(spells: PhbSpell[], base: Map<string, Entity>): Enti
       duration: bi(enOf(prev?.duration) ?? headerEn(sp.duration), sp.duration),
       concentration: sp.concentration || undefined,
       ritual: sp.ritual || undefined,
+      // the same tags as SRD spells: spell choices filter on them (Pact of the Tome rituals, school savants).
       // smites are cast after a weapon hit: riders on weapon attacks
-      tags: [...new Set([...lists, ...extraTags, ...(/-smite$/.test(id) ? ["rider"] : [])])],
+      tags: [...new Set([...lists, school, ...(sp.concentration ? ["concentration"] : []), ...(sp.ritual ? ["ritual"] : []), ...extraTags, ...(/-smite$/.test(id) ? ["rider"] : [])])],
       // the higher-level paragraph is shown separately
       text: bi(enOf(prev?.text), sp.text.replace(/\n?(升环施法|戏法强化)[。.][^\n]*/, "").trim()),
       higherLevels: sp.higher ? bi(enOf(prev?.higherLevels), sp.higher) : prev?.higherLevels,

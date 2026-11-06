@@ -79,4 +79,18 @@ describe.skipIf(!data)("PHB 2024 spellcasting classes", () => {
     expect(gloom.senses.darkvision).toBe(60);
     expect(gloom.proficiencies.some((p) => p.kind === "save" && p.key === "wis")).toBe(true);
   });
+
+  it("PHB-only spells carry school, ritual and concentration tags like SRD spells", () => {
+    for (const s of engine.reg.all("spell")) {
+      expect(s.tags, s.id).toContain(s.school);
+      if (s.ritual) expect(s.tags, s.id).toContain("ritual");
+      if (s.concentration) expect(s.tags, s.id).toContain("concentration");
+    }
+    const tome = engine.evaluate(quickBuild(engine, "class:warlock", undefined, 1, { "class:warlock@1/eldritch-invocations/invocations": ["pact-of-the-tome"] })).sheet;
+    const rituals = engine.options(tome, tome.choices.find((c) => c.path.endsWith("tome-rituals"))!.path).map((o) => o.id);
+    expect(rituals).toEqual(expect.arrayContaining(["spell:alarm", "spell:unseen-servant", "spell:comprehend-languages"]));
+    const abjurer = sheetOf("wizard", "subclass:abjurer", 3).sheet;
+    const savant = engine.options(abjurer, abjurer.choices.find((c) => c.path.endsWith("/savant"))!.path).map((o) => o.id);
+    expect(savant).toEqual(expect.arrayContaining(["spell:alarm", "spell:arcane-lock"]));
+  });
 });
