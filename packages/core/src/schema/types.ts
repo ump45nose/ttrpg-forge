@@ -655,5 +655,3 @@ export type PlayEvent =
   /** Free text in the log; `feedback` marks notes about the app itself (collected from settings). */
   | Ev<"note", { text: string; feedback?: boolean }>
   | Ev<"revert", { target: string }>;
-
-export type PlayEventType = PlayEvent["type"];

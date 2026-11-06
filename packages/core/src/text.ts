@@ -10,8 +10,6 @@ export type Locale = "en" | "zh";
 
 export type LocalizedText = string | ({ en: string } & Partial<Record<Locale, string>>);
 
-export const LOCALES: readonly Locale[] = ["en", "zh"];
-
 export function localize(text: LocalizedText | undefined, locale: Locale): string {
   if (text === undefined) return "";
   if (typeof text === "string") return text;

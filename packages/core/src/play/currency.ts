@@ -32,8 +32,6 @@ export function parseCost(text: string | undefined): Currency | null {
   return Number.isInteger(n) ? { [coin]: n } : fromCp(n * COIN_CP[coin]);
 }
 
-export const scaleCurrency = (c: Currency, by: number): Currency => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, (v ?? 0) * by])) as Currency;
-
 /**
  * What leaves (negative) and comes back (positive, as change) when paying `priceCp`
  * from `purse`: the biggest coins that fit go first, and if that still falls short the

@@ -1,5 +1,5 @@
 // not `export *`: text.ts also holds the engine's internal label helpers
-export { allVariants, localize, LOCALES, type Locale, type LocalizedText } from "./text";
+export { allVariants, localize, type Locale, type LocalizedText } from "./text";
 export * from "./schema/types";
 export * from "./schema/zod";
 export * from "./formula";

@@ -56,11 +56,6 @@ export class StatEngine {
     return this.bases.has(stat) || this.mods.has(stat);
   }
 
-  /** Stats that have modifiers but no definition (e.g. "attack.ranged"). */
-  modifiedStats(): string[] {
-    return [...this.mods.keys()];
-  }
-
   readonly resolve: Resolver = (path) => {
     if (this.has(path)) return this.get(path);
     return this.fallback(path);

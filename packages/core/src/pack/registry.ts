@@ -1,5 +1,5 @@
 import type { Entity, EntityOf, EntityType, Grant, RulePack } from "../schema/types";
-import { allVariants, type Locale, localize } from "../text";
+import { allVariants } from "../text";
 import { configureSystem, DND5E_2024, type GameSystem, SYSTEMS } from "../system/dnd5e";
 import { applyPatch } from "./patch";
 
@@ -97,10 +97,5 @@ export class PackRegistry {
       if (this.searchIndex.get(e.id)!.includes(q)) out.push(e);
     }
     return out;
-  }
-
-  name(id: string, locale: Locale): string {
-    const e = this.byId.get(id);
-    return e ? localize(e.name, locale) : id;
   }
 }

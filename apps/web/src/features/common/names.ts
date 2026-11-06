@@ -11,7 +11,7 @@ export function useNames() {
   return useMemo(
     () => ({
       entity: (id: string | undefined, mono = false) => (id ? l(engine.reg.get(id)?.name ?? id, { mono }) : ""),
-      prof: (kind: string, key: string) => (kind === "save" ? t(`ability.${key}`) : l(keyName(engine.reg, undefined, kind, key), { mono: true })),
+      prof: (kind: string, key: string) => (kind === "save" ? t(`ability.${key}`) : l(keyName(engine.reg, kind, key), { mono: true })),
       ability: (a: Ability) => t(`ability.${a}`),
       abbr: (a: Ability) => t(`abbr.${a}`),
       damage: (d: string) => t(`damage.${d}`, { defaultValue: d }),

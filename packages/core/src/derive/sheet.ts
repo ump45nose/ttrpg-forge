@@ -382,7 +382,6 @@ export function derive(reg: PackRegistry, build: Build, opts: DeriveOptions = {}
     (c) => c.grant.classId,
   );
   const spellcasting: SpellcastingView[] = [];
-  const casterLevels: number[] = [];
   let pact: Sheet["pact"];
   // 2024: only classes with the Spellcasting feature share one slot table; Pact Magic keeps its own slots
   const slotCasters = casting.filter((c) => c.grant.progression !== "pact" && c.grant.progression !== "none");
@@ -401,7 +400,6 @@ export function derive(reg: PackRegistry, build: Build, opts: DeriveOptions = {}
     } else {
       // a class's highest spell level follows its own table; only the shared slots use multiclass rounding
       const cl = sys.casterLevel(g.progression, lvl, false);
-      casterLevels.push(g.progression === "full" ? lvl : g.progression === "half" ? lvl / 2 : lvl / 3);
       maxSpellLevel = sys.slots(cl).length;
     }
     stats.define(`spell.${short}.max-level`, () => maxSpellLevel);

@@ -66,7 +66,7 @@ export function choiceCandidates(reg: PackRegistry, sheet: Sheet, ch: ChoiceView
     case "proficiency": {
       const keys = from.keys === "any" ? allKeys(reg, sheet, from.profKind) : from.keys;
       return keys.map((key) => {
-        const name = keyName(reg, sheet, from.profKind, key);
+        const name = keyName(reg, from.profKind, key);
         const others = sheet.proficiencies.find((p) => p.kind === from.profKind && p.key === key);
         const otherSources = others?.sources.filter((s) => !s.path.startsWith(ch.path)) ?? [];
         let reason: LocalizedText | undefined;
@@ -111,7 +111,7 @@ function allKeys(reg: PackRegistry, sheet: Sheet, kind: string): string[] {
   }
 }
 
-export function keyName(reg: PackRegistry, _sheet: Sheet | undefined, kind: string, key: string): LocalizedText {
+export function keyName(reg: PackRegistry, kind: string, key: string): LocalizedText {
   if (kind === "skill") return reg.system.skills[key]?.name ?? key;
   if (kind === "language") return LANGUAGES_5E[key]?.name ?? key;
   if (kind === "tool" || kind === "mastery") return reg.get(key)?.name ?? key;

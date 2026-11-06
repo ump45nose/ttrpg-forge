@@ -132,13 +132,13 @@ const FULL_CASTER: number[][] = [
   [4, 3, 3, 3, 3, 2, 2, 1, 1],
 ];
 
-export const ABILITY_NAMES: Record<Ability, { en: string; zh: string; abbr: { en: string; zh: string } }> = {
-  str: { en: "Strength", zh: "力量", abbr: { en: "STR", zh: "力" } },
-  dex: { en: "Dexterity", zh: "敏捷", abbr: { en: "DEX", zh: "敏" } },
-  con: { en: "Constitution", zh: "体质", abbr: { en: "CON", zh: "体" } },
-  int: { en: "Intelligence", zh: "智力", abbr: { en: "INT", zh: "智" } },
-  wis: { en: "Wisdom", zh: "感知", abbr: { en: "WIS", zh: "感" } },
-  cha: { en: "Charisma", zh: "魅力", abbr: { en: "CHA", zh: "魅" } },
+export const ABILITY_NAMES: Record<Ability, { en: string; zh: string }> = {
+  str: { en: "Strength", zh: "力量" },
+  dex: { en: "Dexterity", zh: "敏捷" },
+  con: { en: "Constitution", zh: "体质" },
+  int: { en: "Intelligence", zh: "智力" },
+  wis: { en: "Wisdom", zh: "感知" },
+  cha: { en: "Charisma", zh: "魅力" },
 };
 
 export const SKILLS_5E: GameSystem["skills"] = {
