@@ -68,6 +68,7 @@ export function Library() {
                 toast({ content: `${t("library.homebrewFailed", { name: character.name })} ${quotaHint(e)}`.trim(), tone: "bad" }, 8000);
               }
               put(character);
+              if (r.warnings?.length) toast({ content: t("library.logDropped", { name: character.name, count: r.warnings.length }), tone: "bad" }, 8000);
             } else toast({ content: r.errors.join("; "), tone: "bad" }, 6000);
           }}
         />

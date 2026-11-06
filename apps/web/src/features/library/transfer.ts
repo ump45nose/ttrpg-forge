@@ -41,7 +41,7 @@ export async function importCharacterFile(file: File): Promise<ParseResult<{ cha
       const p = EntitySchema.safeParse(e);
       if (p.success) homebrew.push(p.data as Entity);
     }
-    return { ok: true, value: { character: { ...r.value, id: ulid(), updatedAt: Date.now() }, homebrew } };
+    return { ok: true, value: { character: { ...r.value, id: ulid(), updatedAt: Date.now() }, homebrew }, warnings: r.warnings };
   } catch (e) {
     return { ok: false, errors: [(e as Error).message] };
   }

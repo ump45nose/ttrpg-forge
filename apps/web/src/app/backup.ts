@@ -1,4 +1,6 @@
 import { parseCharacter, parseRulePack, type Character } from "@forge/core";
+import i18n from "i18next";
+import { toast } from "../ui/Toast";
 import { useCharacters } from "./characters";
 import { db, type StoredPack, type StoredSound } from "./db";
 import { downloadJson } from "./download";
@@ -49,6 +51,9 @@ export const snoozeBackup = () => useSettings.getState().set({ backupSnoozed: Da
 
 export type ReadBackup = { ok: true; backup: Backup; skipped: number } | { ok: false; error: string };
 
+/** Log entries `parseCharacter` dropped from each character read out of a backup file; reported once the restore has written them. */
+const droppedEvents = new WeakMap<Character, number>();
+
 /** Accepts this format and the older `{characters, packs}` export; invalid entries are skipped, not fatal. */
 export async function readBackup(file: File): Promise<ReadBackup> {
   try {
@@ -58,8 +63,11 @@ export async function readBackup(file: File): Promise<ReadBackup> {
     const characters: Character[] = [];
     for (const c of raw.characters) {
       const r = parseCharacter(c);
-      if (r.ok) characters.push(r.value);
-      else skipped++;
+      if (!r.ok) skipped++;
+      else {
+        characters.push(r.value);
+        if (r.warnings) droppedEvents.set(r.value, r.warnings.length);
+      }
     }
     const packs: StoredPack[] = [];
     for (const p of Array.isArray(raw.packs) ? raw.packs : []) {
@@ -81,24 +89,27 @@ export async function readBackup(file: File): Promise<ReadBackup> {
 export async function restoreBackup(b: Backup, mode: "merge" | "replace") {
   const chars = useCharacters.getState();
   const packs = usePacks.getState();
+  const newer = <T extends { id: string; updatedAt: number }>(mine: T | undefined, theirs: T) => !mine || theirs.updatedAt > mine.updatedAt;
+  const characters = mode === "replace" ? b.characters : b.characters.filter((c) => newer(chars.byId[c.id], c));
   if (mode === "replace") {
     await db.transaction("rw", db.characters, db.packs, db.sounds, async () => {
       await db.characters.clear();
       await db.packs.clear();
       await db.sounds.clear();
-      await db.characters.bulkPut(b.characters);
+      await db.characters.bulkPut(characters);
       await db.packs.bulkPut(b.packs);
       await db.sounds.bulkPut(b.sounds ?? []);
     });
     if (b.settings) useSettings.getState().set(keepLocalKey(b.settings, useSettings.getState()));
   } else {
-    const newer = <T extends { id: string; updatedAt: number }>(mine: T | undefined, theirs: T) => !mine || theirs.updatedAt > mine.updatedAt;
-    await db.characters.bulkPut(b.characters.filter((c) => newer(chars.byId[c.id], c)));
+    await db.characters.bulkPut(characters);
     await db.packs.bulkPut(b.packs.filter((p) => newer(packs.packs.find((x) => x.id === p.id), p)));
     const mine = new Map((await db.sounds.toArray()).map((s) => [s.cue, s]));
     await db.sounds.bulkPut((b.sounds ?? []).filter((s) => !mine.has(s.cue) || s.updatedAt > mine.get(s.cue)!.updatedAt));
   }
   await Promise.all([chars.load(), packs.load(), loadCueSounds()]);
+  const dropped = characters.reduce((n, c) => n + (droppedEvents.get(c) ?? 0), 0);
+  if (dropped) toast({ content: i18n.t("backup.logDropped", { count: dropped }), tone: "bad" }, 8000);
 }
 
 /** Playtest notes from every character, each with the few events that led up to it, as Markdown. */

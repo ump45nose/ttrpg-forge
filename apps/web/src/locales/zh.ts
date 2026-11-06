@@ -35,6 +35,7 @@ export const zh: Messages = {
     replaceHint: "覆盖：先清空本机，再按备份原样恢复（包括设置）。",
     restored: "已恢复 {{n}} 个角色", nudge: "角色只保存在这台设备上，记得时不时备份一下。", now: "立即备份",
     restoreFailed: "恢复备份失败。",
+    logDropped_one: "备份中有 {{count}} 条日志无法读取，已跳过。", logDropped_other: "备份中有 {{count}} 条日志无法读取，已跳过。",
   },
   feedback: {
     button: "记一笔反馈", title: "给开发者的反馈", hint: "会连同时间和刚刚发生的操作一起记在日志里。在「设置 → 数据」里可以统一导出。",
@@ -49,6 +50,7 @@ export const zh: Messages = {
     continue: "继续车卡", play: "打开角色卡", deleted: "已删除 {{name}}",
     unnamed: "无名英雄", importChar: "导入角色",
     homebrewFailed: "已导入 {{name}}，但随附的自定义内容没能保存到本机。",
+    logDropped_one: "{{name}}：有 {{count}} 条日志无法读取，已跳过。", logDropped_other: "{{name}}：有 {{count}} 条日志无法读取，已跳过。",
   },
   builder: {
     hp: {

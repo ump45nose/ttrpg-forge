@@ -33,6 +33,7 @@ export const en = {
     replaceHint: "Replace: deletes everything here first, then restores the backup exactly (settings too).",
     restored: "Restored {{n}} characters", nudge: "Your characters live only on this device. Back them up now and then.", now: "Back up",
     restoreFailed: "Couldn't restore the backup.",
+    logDropped_one: "{{count}} log entry in the backup couldn't be read and was skipped.", logDropped_other: "{{count}} log entries in the backup couldn't be read and were skipped.",
   },
   feedback: {
     button: "Note a problem", title: "Note for the developer", hint: "Saved in this log with the time and what just happened. Collect all notes from Settings → Data.",
@@ -47,6 +48,7 @@ export const en = {
     continue: "Continue building", play: "Open sheet", deleted: "Deleted {{name}}",
     unnamed: "Unnamed hero", importChar: "Import character",
     homebrewFailed: "{{name}} was imported, but its custom content couldn't be saved on this device.",
+    logDropped_one: "{{name}}: {{count}} log entry couldn't be read and was skipped.", logDropped_other: "{{name}}: {{count}} log entries couldn't be read and were skipped.",
   },
   builder: {
     hp: {
