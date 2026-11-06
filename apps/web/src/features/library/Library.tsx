@@ -4,7 +4,8 @@ import { DatabaseBackup, Download, MoreHorizontal, Plus, Settings2, Share, Spark
 import { AnimatePresence, motion } from "motion/react";
 import { DropdownMenu } from "radix-ui";
 import { useMemo, useRef, useState } from "react";
-import { quotaHint, useCharacters } from "../../app/characters";
+import { useCharacters } from "../../app/characters";
+import { quotaHint } from "../../app/persist";
 import { useL, useT } from "../../app/i18n";
 import { useEngine, usePacks } from "../../app/packs";
 import { useSettings } from "../../app/settings";

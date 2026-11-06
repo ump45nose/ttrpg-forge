@@ -5,12 +5,7 @@ import { create } from "zustand";
 import { toast } from "../ui/Toast";
 import { db, requestPersistence } from "./db";
 import i18n from "i18next";
-
-/** "Storage is full…" when a write failed for lack of space, else nothing. */
-export const quotaHint = (e: unknown) => ((e as Error)?.name === "QuotaExceededError" ? i18n.t("app.storageFull") : "");
-
-/** A write that failed (storage full, private mode...) must not look saved. */
-const persist = (p: Promise<unknown>) => void p.catch((e: Error) => toast({ content: `${i18n.t("app.saveFailed")} ${quotaHint(e)}`.trim(), tone: "bad" }, 8000));
+import { persist } from "./persist";
 
 interface CharacterStore {
   byId: Record<string, Character>;
@@ -30,7 +25,7 @@ export const useCharacters = create<CharacterStore>()((set, get) => ({
   },
   put(c) {
     set((s) => ({ byId: { ...s.byId, [c.id]: c } }));
-    persist(db.characters.put(c));
+    void persist(db.characters.put(c));
     void requestPersistence();
   },
   update(id, fn) {
@@ -44,7 +39,7 @@ export const useCharacters = create<CharacterStore>()((set, get) => ({
       delete byId[id];
       return { byId };
     });
-    persist(db.characters.delete(id));
+    void persist(db.characters.delete(id));
   },
   push(id, e) {
     const cur = get().byId[id];

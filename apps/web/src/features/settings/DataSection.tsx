@@ -1,7 +1,8 @@
 import { DatabaseBackup, HardDrive, MessageSquareWarning, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { downloadBackup, feedbackNotes, readBackup, restoreBackup, storageStatus, type Backup } from "../../app/backup";
-import { quotaHint, useCharacters } from "../../app/characters";
+import { useCharacters } from "../../app/characters";
+import { quotaHint } from "../../app/persist";
 import { downloadText } from "../../app/download";
 import { useT } from "../../app/i18n";
 import { useSettings } from "../../app/settings";
