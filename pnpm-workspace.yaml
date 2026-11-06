@@ -1,7 +1,6 @@
 packages:
   - "packages/*"
   - "packs/*"
-  - "plugins/*"
   - "apps/*"
 minimumReleaseAgeExclude:
   - '@tanstack/react-router@1.170.41'
