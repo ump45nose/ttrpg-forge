@@ -72,7 +72,7 @@ export class PackRegistry {
     return e && e.type === type ? (e as EntityOf<T>) : undefined;
   }
 
-  all<T extends EntityType>(type: T): EntityOf<T>[] {
+  all<T extends EntityType>(type: T): readonly EntityOf<T>[] {
     return (this.byType.get(type) ?? []) as EntityOf<T>[];
   }
 
@@ -86,7 +86,7 @@ export class PackRegistry {
   }
 
   /** Bilingual substring search over names and aliases. */
-  search(query: string, type?: EntityType): Entity[] {
+  search(query: string, type?: EntityType): readonly Entity[] {
     const q = query.trim().toLowerCase();
     if (!q) return type ? this.all(type) : [...this.byId.values()];
     if (!this.searchIndex) {
