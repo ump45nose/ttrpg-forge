@@ -11,7 +11,7 @@ Read section 6 of `docs/authoring.md` first. Rule data alone belongs in a rule p
 - Contract: `packages/plugin-api/src/index.ts` (`Plugin`, `Contributions`, `PluginHost`).
 - Host instance and the React-typed `AppPlugin`: `apps/web/src/app/host.ts`; slots render via `apps/web/src/app/slot.tsx`; `app.page` routes at `/p/<slot id>` (`apps/web/src/app/PluginPage.tsx`).
 - Registration: `apps/web/src/plugins/index.ts` (`BUILTIN_PLUGINS`), loaded in `apps/web/src/main.tsx`; users toggle plugins in Settings → Plugins.
-- Examples: `apps/web/src/plugins/themes.ts` (data only), `plugins/art/` (art pack), `plugins/workshop/` (full UI plugin with page, overlay, settings entry, toolbar buttons and `setup()` teardown).
+- Examples: `apps/web/src/plugins/themes.ts` (data only), `apps/web/src/plugins/art/` (art pack), `apps/web/src/plugins/workshop/` (full UI plugin with page, overlay, settings entry, toolbar buttons and `setup()` teardown).
 
 ## Rules
 1. Only these contributions are wired: `rulePacks`, `themes`, `art`, `sounds`, `slots`. `locales`, `actionFx`, `diceRenderers`, `importers`, `exporters` and the host events `play:committed` / `dice:rolled` / `theme:changed` exist in the types but do nothing yet — if a feature needs one, wire it in the host (and update `docs/authoring.md`) instead of assuming it works.
