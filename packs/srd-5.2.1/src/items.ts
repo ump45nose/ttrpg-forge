@@ -93,6 +93,30 @@ const GEAR: G[] = [
   ["herbalism-kit", "Herbalism Kit", "草药工具", "tool"],
   ["smiths-tools", "Smith's Tools", "铁匠工具", "tool"],
   ["lute", "Lute", "鲁特琴", "tool"],
+  ["alchemists-supplies", "Alchemist's Supplies", "炼金术士工具", "tool"],
+  ["brewers-supplies", "Brewer's Supplies", "酿酒师工具", "tool"],
+  ["carpenters-tools", "Carpenter's Tools", "木匠工具", "tool"],
+  ["cartographers-tools", "Cartographer's Tools", "制图师工具", "tool"],
+  ["cobblers-tools", "Cobbler's Tools", "鞋匠工具", "tool"],
+  ["cooks-utensils", "Cook's Utensils", "厨师用具", "tool"],
+  ["glassblowers-tools", "Glassblower's Tools", "玻璃匠工具", "tool"],
+  ["jewelers-tools", "Jeweler's Tools", "珠宝匠工具", "tool"],
+  ["leatherworkers-tools", "Leatherworker's Tools", "皮匠工具", "tool"],
+  ["masons-tools", "Mason's Tools", "石匠工具", "tool"],
+  ["painters-supplies", "Painter's Supplies", "画家工具", "tool"],
+  ["potters-tools", "Potter's Tools", "陶匠工具", "tool"],
+  ["tinkers-tools", "Tinker's Tools", "修补匠工具", "tool"],
+  ["weavers-tools", "Weaver's Tools", "织工工具", "tool"],
+  ["woodcarvers-tools", "Woodcarver's Tools", "木雕匠工具", "tool"],
+  ["bagpipes", "Bagpipes", "风笛", "tool"],
+  ["drum", "Drum", "鼓", "tool"],
+  ["dulcimer", "Dulcimer", "扬琴", "tool"],
+  ["flute", "Flute", "长笛", "tool"],
+  ["horn", "Horn", "号角", "tool"],
+  ["lyre", "Lyre", "里拉琴", "tool"],
+  ["pan-flute", "Pan Flute", "排箫", "tool"],
+  ["shawm", "Shawm", "肖姆管", "tool"],
+  ["viol", "Viol", "维奥尔琴", "tool"],
 ];
 
 /** Prices from the SRD 5.2.1 equipment tables (coins are items themselves and have none). */
@@ -108,6 +132,9 @@ const PRICE: Record<string, string> = {
   crowbar: "2 GP", pouch: "5 SP", book: "25 GP", parchment: "1 SP", "healers-kit": "5 GP",
   "dungeoneers-pack": "12 GP", "burglars-pack": "16 GP", "priests-pack": "33 GP", "scholars-pack": "40 GP", "explorers-pack": "10 GP", "entertainers-pack": "40 GP",
   "thieves-tools": "25 GP", "calligraphers-supplies": "10 GP", "dice-set": "1 SP", "playing-cards": "5 SP", "herbalism-kit": "5 GP", "smiths-tools": "20 GP", lute: "35 GP",
+  "alchemists-supplies": "50 GP", "brewers-supplies": "20 GP", "carpenters-tools": "8 GP", "cartographers-tools": "15 GP", "cobblers-tools": "5 GP", "cooks-utensils": "1 GP", "glassblowers-tools": "30 GP",
+  "jewelers-tools": "25 GP", "leatherworkers-tools": "5 GP", "masons-tools": "10 GP", "painters-supplies": "10 GP", "potters-tools": "10 GP", "tinkers-tools": "50 GP", "weavers-tools": "1 GP", "woodcarvers-tools": "1 GP",
+  bagpipes: "30 GP", drum: "6 GP", dulcimer: "25 GP", flute: "2 GP", horn: "3 GP", lyre: "30 GP", "pan-flute": "12 GP", shawm: "2 GP", viol: "30 GP",
 };
 
 /** Things you use up. Drinking a potion is a Bonus Action in the 2024 rules. */
