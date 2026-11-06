@@ -1,8 +1,7 @@
 import type { SourceRef } from "../build/collect";
 import { parseDice } from "../dice";
-import type { Ability, RollKind } from "../schema/types";
-import { ABILITY_NAMES } from "../system/dnd5e";
-import { localize, type LocalizedText } from "../text";
+import type { RollKind } from "../schema/types";
+import { L, localize, modLabel, type LocalizedText } from "../text";
 import type { ResolvedAction, Sheet } from "./sheet";
 
 /**
@@ -22,10 +21,8 @@ export interface RollPart {
   source?: SourceRef;
 }
 
-const L = (en: string, zh: string): LocalizedText => ({ en, zh });
 const D20 = L("d20", "d20");
 const PROF = L("Proficiency bonus", "熟练加值");
-const modLabel = (a: Ability) => L(`${ABILITY_NAMES[a].en} modifier`, `${ABILITY_NAMES[a].zh}调整值`);
 
 /** The active modifiers behind a stat, as parts (a winning override / floor stands alone). */
 function statParts(sheet: Sheet, stat: string): RollPart[] {

@@ -2,7 +2,7 @@ import type { ChoiceView, Sheet } from "../derive/sheet";
 import type { PackRegistry } from "../pack/registry";
 import { ABILITIES, type Ability, type Build, type Entity, type Prereq } from "../schema/types";
 import { LANGUAGES_5E, pointBuyCost } from "../system/dnd5e";
-import type { LocalizedText } from "../text";
+import { L, type LocalizedText } from "../text";
 import type { Issue } from "./collect";
 
 export interface ChoiceCandidate {
@@ -15,8 +15,6 @@ export interface ChoiceCandidate {
   valid: boolean;
   reason?: LocalizedText;
 }
-
-const L = (en: string, zh: string): LocalizedText => ({ en, zh });
 
 export function checkPrereq(sheet: Sheet, prereq: Prereq | undefined): LocalizedText | undefined {
   if (!prereq) return undefined;

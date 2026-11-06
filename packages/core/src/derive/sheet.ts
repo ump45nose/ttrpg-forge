@@ -21,8 +21,8 @@ import {
   type ResourceGrant,
   type SpellcastingGrant,
 } from "../schema/types";
-import { ABILITY_NAMES, abilityMod, hitDieAverage } from "../system/dnd5e";
-import type { LocalizedText } from "../text";
+import { abilityMod, hitDieAverage } from "../system/dnd5e";
+import { L, modLabel, type LocalizedText } from "../text";
 import { StatEngine, type Contribution } from "./stats";
 
 /* ───────────────────────── sheet types ───────────────────────── */
@@ -216,8 +216,6 @@ export interface DeriveOptions {
 const PROF_MULT: Record<ProficiencyLevel, number> = { half: 0.5, proficient: 1, expertise: 2 };
 const PROF_RANK: Record<ProficiencyLevel, number> = { half: 1, proficient: 2, expertise: 3 };
 
-const L = (en: string, zh: string): LocalizedText => ({ en, zh });
-
 /**
  * Hit Die points one level after the first adds (Con not included): the table's
  * max rule, else the build's method — a recorded roll, the die's maximum, or the average.
@@ -294,8 +292,6 @@ export function derive(reg: PackRegistry, build: Build, opts: DeriveOptions = {}
   for (const [classId, n] of col.classLevels) {
     stats.define(`class.${classId.replace(/^class:/, "")}.level`, () => n, L("Class level", "职业等级"));
   }
-  /** "Strength modifier" — named, so roll breakdowns read "+3 Strength modifier". */
-  const modLabel = (a: Ability) => L(`${ABILITY_NAMES[a].en} modifier`, `${ABILITY_NAMES[a].zh}调整值`);
   for (const a of ABILITIES) {
     stats.define(`ability.${a}.score`, () => build.baseAbilities[a], L("Base score", "基础值"));
     stats.define(`ability.${a}.mod`, () => abilityMod(stats.get(`ability.${a}.score`)), modLabel(a));

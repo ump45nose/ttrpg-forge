@@ -4,7 +4,7 @@ import type { Issue } from "../build/collect";
 import { derive, type Sheet } from "../derive/sheet";
 import type { PackRegistry } from "../pack/registry";
 import { ABILITIES, type Build } from "../schema/types";
-import type { LocalizedText } from "../text";
+import { L, type LocalizedText } from "../text";
 
 /**
  * "What happens if I pick this?" — the core of the BG3-style builder.
@@ -44,8 +44,6 @@ export interface SheetDiff {
   issues: SetChange<Issue>;
   empty: boolean;
 }
-
-const L = (en: string, zh: string): LocalizedText => ({ en, zh });
 
 const ABILITY_LABEL: Record<string, LocalizedText> = {
   str: L("Strength", "力量"),

@@ -1,7 +1,7 @@
 import { ulid } from "ulid";
 import type { ResolvedAction, Sheet } from "../derive/sheet";
 import type { Cost, Duration, EffectStart, PlayEvent, RestKind } from "../schema/types";
-import type { LocalizedText } from "../text";
+import { L, type LocalizedText } from "../text";
 
 /**
  * Play state is never stored directly: it is the fold of the play event log.
@@ -327,8 +327,6 @@ export interface UseCheck {
   /** Soft warnings (action already used this turn) — the player can still confirm. */
   warnings: LocalizedText[];
 }
-
-const L = (en: string, zh: string): LocalizedText => ({ en, zh });
 
 export function canUse(action: ResolvedAction, state: PlayState, sheet: Sheet, slotLevel?: number): UseCheck {
   const blockers: LocalizedText[] = [];
