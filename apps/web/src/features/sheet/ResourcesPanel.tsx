@@ -50,8 +50,8 @@ export function ResourcesPanel() {
                 max={sheet.pact.count}
                 remaining={pactRemaining(state, sheet)}
                 tone="magic"
-                onSpend={() => push({ type: "slot.spend", level: sheet.pact!.level })}
-                onRestore={() => push({ type: "slot.restore", level: sheet.pact!.level })}
+                onSpend={() => push({ type: "slot.spend", level: sheet.pact!.level, pact: true })}
+                onRestore={() => push({ type: "slot.restore", level: sheet.pact!.level, pact: true })}
               />
             </Row>
           )}

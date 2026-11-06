@@ -102,15 +102,20 @@ export function replay(events: PlayEvent[], sheet?: Sheet): PlayState {
 
 const resMax = (sheet: Sheet | undefined, id: string) => sheet?.resources.find((r) => r.id === id)?.max ?? Infinity;
 
-function spendSlot(s: PlayState, level: number, sheet?: Sheet) {
+/** Pact Magic slots are all cast at the pact slot level, so one pays for any spell up to that level. */
+const pactCovers = (sheet: Sheet | undefined, level: number) => !!sheet?.pact && sheet.pact.level >= level;
+
+function spendSlot(s: PlayState, level: number, sheet?: Sheet, pact?: boolean) {
   const idx = level - 1;
-  const max = sheet ? (sheet.slots[idx] ?? 0) : Infinity;
   const used = s.slotsUsed[idx] ?? 0;
-  if (used < max) {
-    s.slotsUsed[idx] = used + 1;
-    return;
-  }
-  if (sheet?.pact && sheet.pact.level >= level && s.pactUsed < sheet.pact.count) s.pactUsed++;
+  if (!pact && used < (sheet ? (sheet.slots[idx] ?? 0) : Infinity)) s.slotsUsed[idx] = used + 1;
+  else if ((pact || pactCovers(sheet, level)) && s.pactUsed < (sheet?.pact?.count ?? 0)) s.pactUsed++;
+}
+
+function restoreSlot(s: PlayState, level: number, sheet?: Sheet, pact?: boolean) {
+  const idx = level - 1;
+  if (!pact && (s.slotsUsed[idx] ?? 0) > 0) s.slotsUsed[idx]!--;
+  else if ((pact || pactCovers(sheet, level)) && s.pactUsed > 0) s.pactUsed--;
 }
 
 function addEffect(s: PlayState, eff: EffectStart, key: string) {
@@ -200,14 +205,11 @@ function apply(s: PlayState, e: PlayEvent, sheet?: Sheet) {
       s.used[e.resource] = e.amount === "all" ? 0 : Math.max(0, (s.used[e.resource] ?? 0) - e.amount);
       break;
     case "slot.spend":
-      spendSlot(s, e.level, sheet);
+      spendSlot(s, e.level, sheet, e.pact);
       break;
-    case "slot.restore": {
-      const idx = e.level - 1;
-      if ((s.slotsUsed[idx] ?? 0) > 0) s.slotsUsed[idx]!--;
-      else if (s.pactUsed > 0) s.pactUsed--;
+    case "slot.restore":
+      restoreSlot(s, e.level, sheet, e.pact);
       break;
-    }
     case "hitdie.spend": {
       const id = `hitdie:d${e.die}`;
       s.used[id] = Math.min(resMax(sheet, id), (s.used[id] ?? 0) + 1);
@@ -350,7 +352,7 @@ export function canUse(action: ResolvedAction, state: PlayState, sheet: Sheet, s
       else if (lvl < c.slot) blockers.push(L("Slot level too low", "法术位环阶过低"));
       else {
         const rem = slotsRemaining(state, sheet)[lvl - 1] ?? 0;
-        const pactOk = sheet.pact && sheet.pact.level === lvl && pactRemaining(state, sheet) > 0;
+        const pactOk = pactCovers(sheet, lvl) && pactRemaining(state, sheet) > 0;
         if (rem <= 0 && !pactOk) blockers.push(L(`No level ${lvl} slots left`, `没有剩余的 ${lvl} 环法术位`));
       }
     }

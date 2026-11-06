@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  actionUseEvent,
   adjustDamage,
   applyOps,
   canUse,
@@ -8,6 +9,7 @@ import {
   Engine,
   hpCurrent,
   makeEvent,
+  pactRemaining,
   redoTarget,
   resourceRemaining,
   revertedIds,
@@ -107,6 +109,89 @@ describe("play: resources & rests", () => {
     push(c, { type: "action.use", action: mm.id, costs: mm.costs });
     const { state } = engine.play(c);
     expect(slotsRemaining(state, sheet)).toEqual([3, 1]);
+  });
+});
+
+describe("play: Pact Magic slots", () => {
+  const e = new Engine([
+    fixturePack,
+    {
+      id: "test:pact",
+      version: "1",
+      system: "dnd5e-2024",
+      name: "test",
+      entities: [
+        {
+          id: "class:hexer",
+          type: "class",
+          name: "Hexer",
+          hitDie: 8,
+          primaryAbility: ["cha"],
+          subclassLevel: 3,
+          starting: [],
+          multiclass: [],
+          levels: { "1": [{ type: "spellcasting", classId: "class:hexer", ability: "cha", progression: "pact", list: "wizard", mode: "known" }] },
+        },
+      ],
+    },
+  ]);
+  /** Wizard levels for regular slots, then five Hexer levels: two level 3 pact slots. */
+  const caster = (wizardLevels: number) => {
+    const c = character("class:wizard", wizardLevels);
+    c.build = applyOps(c.build, Array.from({ length: 5 }, () => ({ op: "addLevel" as const, classId: "class:hexer" })));
+    return c;
+  };
+
+  it("a pact pip spends and restores a pact slot even when a regular slot of that level is free", () => {
+    const c = caster(5);
+    let { sheet, state } = e.play(c);
+    expect(sheet.slots).toEqual([4, 3, 2]);
+    expect(sheet.pact).toEqual({ count: 2, level: 3 });
+    push(c, { type: "slot.spend", level: 3, pact: true });
+    ({ state } = e.play(c));
+    expect(pactRemaining(state, sheet)).toBe(1);
+    expect(slotsRemaining(state, sheet)).toEqual([4, 3, 2]);
+    push(c, { type: "slot.spend", level: 3 });
+    push(c, { type: "slot.restore", level: 3, pact: true });
+    ({ state } = e.play(c));
+    expect(pactRemaining(state, sheet)).toBe(2);
+    expect(slotsRemaining(state, sheet)).toEqual([4, 3, 1]);
+  });
+
+  it("without the flag a regular slot goes first, then a pact slot, as old logs recorded", () => {
+    const c = caster(5);
+    for (let i = 0; i < 3; i++) push(c, { type: "slot.spend", level: 3 });
+    let { sheet, state } = e.play(c);
+    expect(slotsRemaining(state, sheet)).toEqual([4, 3, 0]);
+    expect(pactRemaining(state, sheet)).toBe(1);
+    push(c, { type: "slot.restore", level: 3 });
+    ({ state } = e.play(c));
+    expect(slotsRemaining(state, sheet)).toEqual([4, 3, 1]);
+    expect(pactRemaining(state, sheet)).toBe(1);
+  });
+
+  it("restoring a slot above the pact level never hands back a pact slot", () => {
+    const c = caster(5);
+    push(c, { type: "slot.spend", level: 3, pact: true });
+    push(c, { type: "slot.restore", level: 4 });
+    const { sheet, state } = e.play(c);
+    expect(pactRemaining(state, sheet)).toBe(1);
+  });
+
+  it("canUse and spending agree: a pact slot pays for a cast at or below the pact level", () => {
+    const c = caster(1);
+    let { sheet, state } = e.play(c);
+    expect(sheet.slots).toEqual([2]);
+    const mm = sheet.actions.find((a) => a.name === "Magic Missile")!;
+    expect(canUse(mm, state, sheet, 2).ok).toBe(true);
+    push(c, actionUseEvent(mm, { slotLevel: 2 }));
+    ({ sheet, state } = e.play(c));
+    expect(pactRemaining(state, sheet)).toBe(1);
+    expect(canUse(mm, state, sheet, 4).ok).toBe(false);
+    push(c, actionUseEvent(mm, { slotLevel: 4 }));
+    ({ sheet, state } = e.play(c));
+    expect(pactRemaining(state, sheet)).toBe(1);
+    expect(slotsRemaining(state, sheet)).toEqual([2]);
   });
 });
 

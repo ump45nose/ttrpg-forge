@@ -39,9 +39,10 @@ export function useEventText(sheet: Sheet, events: PlayEvent[] = NO_EVENTS, buil
           return e.type === "resource.spend" ? t("log.spend", { name, n: e.amount }) : t("log.restore", { name, n: e.amount === "all" ? t("common.all") : e.amount });
         }
         case "slot.spend":
-          return t("log.slotSpend", { n: e.level });
-        case "slot.restore":
-          return t("log.slotRestore", { n: e.level });
+        case "slot.restore": {
+          const text = e.type === "slot.spend" ? t("log.slotSpend", { n: e.level }) : t("log.slotRestore", { n: e.level });
+          return e.pact ? `${t("sheet.pact")} · ${text}` : text;
+        }
         case "hitdie.spend":
           return t("log.hitDie", { die: e.die, n: e.roll ?? "—" });
         case "economy.use":

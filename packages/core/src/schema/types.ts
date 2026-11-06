@@ -609,8 +609,9 @@ export type PlayEvent =
   | Ev<"hp.set", { current: number }>
   | Ev<"resource.spend", { resource: string; amount: number }>
   | Ev<"resource.restore", { resource: string; amount: number | "all" }>
-  | Ev<"slot.spend", { level: number }>
-  | Ev<"slot.restore", { level: number }>
+  /** `pact`: a Pact Magic slot only; without it a regular slot of that level goes first, then a pact slot. */
+  | Ev<"slot.spend", { level: number; pact?: boolean }>
+  | Ev<"slot.restore", { level: number; pact?: boolean }>
   | Ev<"hitdie.spend", { die: number; roll?: number }>
   | Ev<"economy.use", { slot: "action" | "bonus" | "reaction" }>
   /** Feet moved this turn (negative to take back). */
