@@ -20,7 +20,7 @@ import { parseEntity, useCheckToasts } from "./shared";
 import { confirmDialog } from "../../../ui/Confirm";
 
 /** Packs the user can write into: the built-in homebrew pack and house-rule packs made in the app. */
-export function useWritablePacks() {
+function useWritablePacks() {
   const packs = usePacks((s) => s.packs);
   const local = packs.find((p) => p.id === LOCAL_PACK_ID);
   return [...(local ? [local] : []), ...packs.filter((p) => p.id !== LOCAL_PACK_ID && p.origin === "homebrew")];

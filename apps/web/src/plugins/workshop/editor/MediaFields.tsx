@@ -24,7 +24,7 @@ const ICON: Shape = { aspect: 1, maxEdge: 512, size: "1024x1024", framing: "Squa
 /** Entries that are "used" at the table, so a sound can play. */
 const SOUNDED = new Set<EntityType>(["spell", "feat", "item"]);
 
-export function shapeFor(type: EntityType): Shape {
+function shapeFor(type: EntityType): Shape {
   if (type === "class" || type === "subclass") return TALL;
   if (type === "species" || type === "background") return WIDE;
   return ICON;

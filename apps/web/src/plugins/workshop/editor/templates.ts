@@ -1,4 +1,4 @@
-import type { Ability, BackgroundEntity, ChoiceGrant, ChoiceSource, Entity, FeatureGrant, Grant, ItemEntity, LocalizedText, ModifierGrant, SpeciesEntity, SpellGrant } from "@forge/core";
+import type { Ability, BackgroundEntity, ChoiceGrant, ChoiceSource, FeatureGrant, Grant, ItemEntity, LocalizedText, ModifierGrant, SpeciesEntity, SpellGrant } from "@forge/core";
 import { ulid } from "ulid";
 import { en } from "../../../locales/en";
 import { zh } from "../../../locales/zh";
@@ -357,6 +357,3 @@ export function formToItem(f: ItemForm, base?: ItemEntity, locale: "en" | "zh" =
   else delete out.armor;
   return out;
 }
-
-export const isLocalId = (id: string) => id.includes(":local-");
-export type { Entity };

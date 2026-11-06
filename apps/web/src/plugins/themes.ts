@@ -5,7 +5,7 @@ import type { AppPlugin } from "../app/host";
  * Built-in themes. A theme is just a token map, so new looks (including
  * community ones) are plain data plugins.
  */
-export const THEMES: ThemeDef[] = [
+const THEMES: ThemeDef[] = [
   {
     id: "arcane",
     name: { en: "Arcane Night", zh: "奥术之夜" },

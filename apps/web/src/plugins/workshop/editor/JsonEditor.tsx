@@ -6,7 +6,7 @@ import { toast } from "../../../ui/Toast";
 import { ignoredKeys } from "./check";
 
 /** Text that doesn't parse or validate yet, kept so nothing the user typed is lost. */
-export interface JsonDraft {
+interface JsonDraft {
   text: string;
   errors: string[];
 }

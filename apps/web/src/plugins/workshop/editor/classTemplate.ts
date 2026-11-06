@@ -8,7 +8,7 @@ import { keepL, kitGrant, L, localId, newLocalId, parseKit, plain, type KitForm 
  */
 
 export const slugOf = (id: string) => id.replace(/^[a-z-]+:/, "");
-export const levelRef = (slug: string) => `@class.${slug}.level`;
+const levelRef = (slug: string) => `@class.${slug}.level`;
 
 const TABLE_RE = /^table\(\s*@class\.([\w-]+)\.level\s*,\s*([-\d\s,]+)\)$/;
 
@@ -55,7 +55,7 @@ export interface CasterForm {
   auto: boolean;
 }
 
-export interface AsiAt {
+interface AsiAt {
   level: number;
   id: string;
 }

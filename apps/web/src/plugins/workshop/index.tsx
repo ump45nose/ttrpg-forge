@@ -9,7 +9,7 @@ import { EntityEditor } from "./editor/EntityEditor";
 import { WORKSHOP_TYPES } from "./editor/factory";
 import { WorkshopPage } from "./WorkshopPage";
 
-export const WORKSHOP_ID = "builtin.workshop";
+const WORKSHOP_ID = "builtin.workshop";
 
 /** Always mounted: renders the editor whenever anyone calls `openCreator`. */
 function EditorHost() {

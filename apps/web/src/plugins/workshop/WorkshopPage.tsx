@@ -20,7 +20,7 @@ import { PackEditor } from "./editor/PackEditor";
 import { CueSounds } from "./CueSounds";
 import { confirmDialog } from "../../ui/Confirm";
 
-export const TYPE_ICON: Record<WorkshopType, LucideIcon> = {
+const TYPE_ICON: Record<WorkshopType, LucideIcon> = {
   class: Swords,
   subclass: GitBranch,
   spell: Sparkles,

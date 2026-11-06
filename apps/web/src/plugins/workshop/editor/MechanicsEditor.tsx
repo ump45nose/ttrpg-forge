@@ -206,7 +206,7 @@ function GrantForm({ g, onChange, resources, ctx }: { g: Grant; onChange: (g: Gr
 
 /* ───────────── summaries ───────────── */
 
-export function useGrantSummary() {
+function useGrantSummary() {
   const n = useNames();
   const t = useT();
   return (g: Grant): string => {
@@ -314,7 +314,7 @@ export function FormulaHint({ ctx }: { ctx?: MechanicsContext }) {
 
 /* ───────────── proficiency ───────────── */
 
-function useProfKeys(kind: ProficiencyGrant["kind"]): { id: string; label: string }[] | "search" | "text" {
+function useProfKeys(kind: ProficiencyGrant["kind"]): { id: string; label: string }[] | "search" {
   const n = useNames();
   const skills = useSkillOptions();
   if (kind === "save") return ABILITIES.map((a) => ({ id: a, label: n.ability(a) }));

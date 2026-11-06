@@ -1,4 +1,4 @@
-import type { Ability, Activation, ChoiceGrant, ChoiceSource, DamagePart, Entity, FeatEntity, Grant, LocalizedText, PackRegistry as Registry, RuleEntity, SpellEntity } from "@forge/core";
+import type { Ability, Activation, ChoiceGrant, ChoiceSource, DamagePart, FeatEntity, Grant, LocalizedText, PackRegistry as Registry, RuleEntity, SpellEntity } from "@forge/core";
 import { keepL, L, plain } from "./templates";
 
 /* ───────────── spells ───────────── */
@@ -45,13 +45,13 @@ export interface SpellForm {
 
 const COMP_RE = /^\s*(V)?\s*,?\s*(S)?\s*,?\s*(M)?\s*(?:\((.*)\))?\s*$/;
 
-export function parseComponents(c: string): Pick<SpellForm, "v" | "s" | "m" | "material"> {
+function parseComponents(c: string): Pick<SpellForm, "v" | "s" | "m" | "material"> {
   const m = COMP_RE.exec(c.replace(/\s+/g, " "));
   if (!m) return { v: /\bV\b/.test(c), s: /\bS\b/.test(c), m: /\bM\b/.test(c), material: /\((.*)\)/.exec(c)?.[1] ?? "" };
   return { v: !!m[1], s: !!m[2], m: !!m[3], material: m[4] ?? "" };
 }
 
-export const componentsText = (f: Pick<SpellForm, "v" | "s" | "m" | "material">) =>
+const componentsText = (f: Pick<SpellForm, "v" | "s" | "m" | "material">) =>
   [f.v && "V", f.s && "S", f.m && (f.material.trim() ? `M (${f.material.trim()})` : "M")].filter(Boolean).join(", ");
 
 /** Tags spells carry that aren't class lists. */
@@ -250,5 +250,3 @@ export const formToRule = (f: RuleForm, base: RuleEntity | undefined, locale: "e
   aliases: f.aliases.split(/[,，、]/).map((s) => s.trim()).filter(Boolean),
   category: f.category,
 });
-
-export type { Entity };
