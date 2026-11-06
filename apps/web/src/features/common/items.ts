@@ -10,7 +10,7 @@ export const equipWord = (e: ItemEntity | undefined, state: "do" | "done" | "und
 /** Stat summary of an item: AC, weapon damage, what using it does. */
 export function itemStat(e: ItemEntity | undefined, words: { damage: (type: string) => string; usable: string }): string | undefined {
   if (!e) return undefined;
-  if (e.armor) return e.armor.category === "shield" ? `AC +${e.armor.ac}` : `AC ${e.armor.ac}${e.armor.category === "light" ? " + Dex" : e.armor.category === "medium" ? " + Dex (2)" : ""}`;
+  if (e.armor) return e.armor.category === "shield" ? `AC +${e.armor.ac}` : `AC ${e.armor.ac}${e.armor.category === "light" ? " + Dex" : e.armor.category === "medium" ? ` + Dex (${e.armor.dexCap ?? 2})` : ""}`;
   if (e.weapon) return `${e.weapon.damage} ${words.damage(e.weapon.damageType)}${e.weapon.range ? ` · ${e.weapon.range}` : ""}`;
   const u = e.use;
   if (u?.heal) return `♥ ${u.heal.dice}`;

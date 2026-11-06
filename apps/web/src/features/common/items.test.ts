@@ -15,6 +15,12 @@ describe("item helpers", () => {
     expect(stat(item("shield"))).toBe("AC +2");
   });
 
+  it("medium armor shows its own Dexterity cap, 2 when it doesn't say", () => {
+    const shirt = item("chain-shirt");
+    expect(stat({ ...shirt, armor: { ...shirt.armor!, dexCap: 3 } })).toBe("AC 13 + Dex (3)");
+    expect(stat({ ...shirt, armor: { ...shirt.armor!, dexCap: undefined } })).toBe("AC 13 + Dex (2)");
+  });
+
   it("weapons show damage, and range when they have one", () => {
     expect(stat(item("longsword"))).toBe("1d8 slashing");
     expect(stat(item("longbow"))).toBe("1d8 piercing · 150/600");
