@@ -1,13 +1,12 @@
-import type { FeatureGrant, Grant, LocalizedText } from "@forge/core";
+import type { FeatureGrant, Grant } from "@forge/core";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useT } from "../../../app/i18n";
 import { Button } from "../../../ui/Button";
 import { cn } from "../../../ui/cn";
-import { Textarea } from "../../../ui/Field";
 import { newFeature } from "./classTemplate";
-import { Select, useLocale } from "./fields";
-import { LocalizedInput, MechanicsEditor, type MechanicsContext } from "./MechanicsEditor";
+import { LocalizedInput, LocalizedTextarea, Select, useLocale } from "./fields";
+import { MechanicsEditor, type MechanicsContext } from "./MechanicsEditor";
 import { L, plain } from "./templates";
 
 /**
@@ -120,9 +119,4 @@ function FeatureCard({ f, onChange, onRemove, ctx }: { f: FeatureGrant; onChange
       )}
     </div>
   );
-}
-
-export function LocalizedTextarea({ value, onChange, placeholder, rows = 3 }: { value: LocalizedText | undefined; onChange: (v: LocalizedText | undefined) => void; placeholder?: string; rows?: number }) {
-  const locale = useLocale();
-  return <Textarea rows={rows} value={plain(value, locale)} placeholder={placeholder} onChange={(e) => onChange(e.target.value ? L(e.target.value) : undefined)} />;
 }

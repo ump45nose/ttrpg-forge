@@ -1,8 +1,11 @@
+import type { LocalizedText } from "@forge/core";
 import { Check, X } from "lucide-react";
 import { useT } from "../../../app/i18n";
 import { useSettings } from "../../../app/settings";
 import type { ReactNode } from "react";
 import { cn } from "../../../ui/cn";
+import { Input, Textarea } from "../../../ui/Field";
+import { plain, setL } from "./templates";
 
 /** Toggle chips for picking from a small fixed set. */
 export function MultiPick<T extends string>({ options, value, onChange, max }: { options: { id: T; label: ReactNode }[]; value: T[]; onChange: (v: T[]) => void; max?: number }) {
@@ -82,5 +85,21 @@ export function Select<T extends string>({ value, onChange, options, className }
 /** Number or formula: numeric strings become numbers so plain values stay plain in JSON. */
 export const toFormula = (s: string): string | number => (/^-?\d+(\.\d+)?$/.test(s.trim()) ? Number(s.trim()) : s.trim());
 
-/** Locale the author is writing in: form text is stored for both languages unless untouched. */
+/** Locale the author is writing in: edits change this language's text and keep the other's (see setL). */
 export const useLocale = (): "en" | "zh" => useSettings((s) => (s.locale === "en" ? "en" : "zh"));
+
+interface LocalizedProps {
+  value: LocalizedText | undefined;
+  onChange: (v: LocalizedText | undefined) => void;
+  placeholder?: string;
+}
+
+export function LocalizedInput({ value, onChange, placeholder }: LocalizedProps) {
+  const locale = useLocale();
+  return <Input value={plain(value, locale)} placeholder={placeholder} onChange={(e) => onChange(setL(value, locale, e.target.value))} />;
+}
+
+export function LocalizedTextarea({ value, onChange, placeholder, rows = 3 }: LocalizedProps & { rows?: number }) {
+  const locale = useLocale();
+  return <Textarea rows={rows} value={plain(value, locale)} placeholder={placeholder} onChange={(e) => onChange(setL(value, locale, e.target.value))} />;
+}

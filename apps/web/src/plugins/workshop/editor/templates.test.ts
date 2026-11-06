@@ -1,7 +1,7 @@
 import { applyOps, CharacterSchema, emptyBuild, Engine, EntitySchema, Glossary, localize, type BackgroundEntity, type Build, type Grant, type RulePack, type SpeciesEntity } from "@forge/core";
 import { srd52 } from "@forge/pack-srd52";
 import { describe, expect, it } from "vitest";
-import { backgroundToForm, formToBackground, formToItem, formToSpecies, hasOtherKit, itemToForm, newLocalId, speciesToForm } from "./templates";
+import { backgroundToForm, formToBackground, formToItem, formToSpecies, hasOtherKit, itemToForm, keepL, L, newLocalId, setL, speciesToForm } from "./templates";
 
 const base = new Engine([srd52]);
 const local = (entities: RulePack["entities"]): RulePack => ({ id: "local:homebrew", version: "1", system: srd52.system, name: "Local", entities });
@@ -75,6 +75,24 @@ describe("homebrew templates", () => {
     const imported = bundle.homebrew.map((e: unknown) => EntitySchema.parse(e));
     const friend = new Engine([srd52, local(imported)]);
     expect(friend.evaluate(bundle.build).sheet.ac).toBe(s1.ac);
+  });
+});
+
+describe("bilingual text", () => {
+  it("editing one language keeps the other's; text without a translation stays one string", () => {
+    expect(setL({ en: "Rage", zh: "狂暴" }, "zh", "怒火")).toEqual({ en: "Rage", zh: "怒火" });
+    expect(setL({ en: "Rage", zh: "狂暴" }, "en", "Fury")).toEqual({ en: "Fury", zh: "狂暴" });
+    expect(setL({ en: "Rage" }, "zh", "狂暴")).toEqual({ en: "Rage", zh: "狂暴" });
+    expect(setL({ en: "Rage", zh: "狂暴" }, "zh", "")).toEqual({ en: "Rage", zh: "" });
+    expect(setL(L("草稿"), "zh", "新稿")).toEqual(L("新稿"));
+    expect(setL(L("?"), "en", "Draft")).toEqual(L("Draft"));
+    expect(setL(undefined, "zh", "")).toBeUndefined();
+    expect(keepL({ en: "Rage", zh: "狂暴" }, "zh", "狂暴")).toEqual({ en: "Rage", zh: "狂暴" });
+  });
+
+  it("renaming an official item in Chinese keeps its English name", () => {
+    const dagger = base.reg.getOf("item", "item:dagger")!;
+    expect(formToItem({ ...itemToForm(dagger, "zh"), name: "精制匕首" }, dagger, "zh").name).toEqual({ en: "Dagger", zh: "精制匕首" });
   });
 });
 

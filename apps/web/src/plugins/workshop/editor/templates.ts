@@ -14,11 +14,21 @@ export const plain = (t: LocalizedText | undefined, locale: "en" | "zh") => {
   return s === "?" ? "" : s;
 };
 
-/** Local ids start with a letter after each hyphen so they work inside formula refs (@class.local-h….level). */
-/** Keep the original (possibly bilingual) text when the field wasn't touched; otherwise store the new text for both locales. */
-export const keepL = (prev: LocalizedText | undefined, locale: "en" | "zh", value: string): LocalizedText | undefined =>
-  !value ? undefined : prev !== undefined && plain(prev, locale) === value ? prev : L(value);
+/**
+ * `prev` with this language's text replaced; other languages keep their own. Text that has
+ * no separate translation yet (one string for every language) stays one string, so new
+ * homebrew reads the same in both languages. Empty clears it unless a translation remains.
+ */
+export function setL(prev: LocalizedText | undefined, locale: "en" | "zh", value: string): LocalizedText | undefined {
+  const translated = typeof prev === "object" && Object.entries(prev).some(([k, v]) => k !== locale && !!v && v !== "?" && v !== prev[locale]);
+  return translated ? { ...prev, [locale]: value } : value ? L(value) : undefined;
+}
 
+/** The original text (possibly bilingual) while the field is untouched; otherwise `setL`. */
+export const keepL = (prev: LocalizedText | undefined, locale: "en" | "zh", value: string): LocalizedText | undefined =>
+  prev !== undefined && plain(prev, locale) === value ? prev : setL(prev, locale, value);
+
+/** Local ids start with a letter after each hyphen so they work inside formula refs (@class.local-h….level). */
 export const newLocalId = (type: string) => `${type}:local-h${ulid().toLowerCase().slice(-9)}`;
 
 export interface Kit {

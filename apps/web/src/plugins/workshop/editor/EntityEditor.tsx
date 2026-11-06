@@ -90,7 +90,8 @@ export function EntityEditor({ req, onClose }: { req: CreateRequest | null; onCl
   };
   const save = async () => {
     if (guard.invalid) return toast({ content: t("workshop.fixJsonFirst"), tone: "bad" }, 6000);
-    if (l(entity.name, { mono: true }).trim() === "?") return toast({ content: t("homebrew.nameRequired"), tone: "bad" });
+    const name = l(entity.name, { mono: true }).trim();
+    if (!name || name === "?") return toast({ content: t("homebrew.nameRequired"), tone: "bad" });
     const r = parseEntity(withMedia);
     if (!r.ok) return toast({ content: r.errors[0], tone: "bad" }, 6000);
     await upsertIn(target, r.value);

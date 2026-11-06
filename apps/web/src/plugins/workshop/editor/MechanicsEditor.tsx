@@ -1,4 +1,4 @@
-import { ABILITIES, GrantSchema, LANGUAGES_5E, type Ability, type ActionGrant, type Activation, type ChoiceGrant, type Grant, type LocalizedText, type ModifierGrant, type ProficiencyGrant, type ResourceGrant, type SpellGrant } from "@forge/core";
+import { ABILITIES, GrantSchema, LANGUAGES_5E, type Ability, type ActionGrant, type Activation, type ChoiceGrant, type Grant, type ModifierGrant, type ProficiencyGrant, type ResourceGrant, type SpellGrant } from "@forge/core";
 import { ChevronDown, Code2, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState, type ReactNode } from "react";
@@ -10,10 +10,10 @@ import { cn } from "../../../ui/cn";
 import { Input } from "../../../ui/Field";
 import { Tabs } from "../../../ui/Tabs";
 import { spellLists } from "./contentTemplates";
-import { Field, MultiPick, Select, TagList, toFormula, useLocale } from "./fields";
+import { Field, LocalizedInput, MultiPick, Select, TagList, toFormula } from "./fields";
 import { JsonEditor } from "./JsonEditor";
 import { SoundField } from "../../../features/media/SoundField";
-import { L, plain } from "./templates";
+import { L } from "./templates";
 
 /**
  * Edits a list of grants: the building blocks of every rule (bonuses, proficiencies,
@@ -353,12 +353,6 @@ const RECOVERY = {
 } as const satisfies Record<string, ResourceGrant["recovery"]>;
 type RecoveryKey = keyof typeof RECOVERY;
 const recoveryKey = (r: ResourceGrant["recovery"]): RecoveryKey => (r.some((x) => x.on === "short") ? (r.find((x) => x.on === "short")?.amount === "all" ? "short" : "shortOne") : "long");
-
-/** Text input over a LocalizedText; empty → undefined (names fall back to "?" at the call site). */
-export function LocalizedInput({ value, onChange, placeholder }: { value: LocalizedText | undefined; onChange: (v: LocalizedText | undefined) => void; placeholder?: string }) {
-  const locale = useLocale();
-  return <Input value={plain(value, locale)} placeholder={placeholder} onChange={(e) => onChange(e.target.value ? L(e.target.value) : undefined)} />;
-}
 
 function ResourceForm({ g, onChange }: { g: ResourceGrant; onChange: (g: Grant) => void }) {
   const t = useT();
