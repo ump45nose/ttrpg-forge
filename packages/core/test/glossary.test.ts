@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Engine, Glossary, stripTermMarkup, type RulePack } from "../src";
+import { Engine, Glossary, type RulePack } from "../src";
 import { fixturePack } from "./fixture";
 
 const terms: RulePack = {
@@ -43,10 +43,6 @@ describe("glossary tokenizer", () => {
   it("respects no-autolink and auto:false", () => {
     expect(ids(g.tokenize("执行一个动作"))).toEqual([]);
     expect(ids(g.tokenize("具有优势", { auto: false }))).toEqual([]);
-  });
-
-  it("strips markup for plain text", () => {
-    expect(stripTermMarkup("另见{{rule:action|动作}}和{{rule:advantage}}")).toBe("另见动作和advantage");
   });
 });
 

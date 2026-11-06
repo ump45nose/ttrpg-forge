@@ -59,9 +59,3 @@ export function pay(purse: Currency, priceCp: number): Currency | null {
   for (const k of DESC) if (delta[k] === 0) delete delta[k];
   return delta;
 }
-
-/** "15 gp 5 sp" (zero coins left out; "0 gp" for nothing). */
-export function formatCurrency(c: Currency): string {
-  const parts = DESC.filter((k) => c[k]).map((k) => `${c[k]} ${k}`);
-  return parts.length ? parts.join(" ") : "0 gp";
-}

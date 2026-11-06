@@ -127,8 +127,3 @@ export class Glossary {
     return out;
   }
 }
-
-/** Remove {{id|label}} markup, keeping labels (for plain-text contexts like search or export). */
-export function stripTermMarkup(text: string): string {
-  return text.replace(/\{\{([a-z][\w-]*:[^|}]+)(?:\|([^}]*))?\}\}/g, (_, id: string, label?: string) => label ?? id.split(":").pop()!);
-}

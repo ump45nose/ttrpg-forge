@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { evaluate, formulaRefs, resolveTemplate, FormulaError } from "../src";
+import { evaluate, parseFormula, resolveTemplate, FormulaError, type FormulaNode } from "../src";
+
+/** All `@refs` a formula reads, from its parse tree. */
+function formulaRefs(formula: string): string[] {
+  const out = new Set<string>();
+  const walk = (n: FormulaNode) => {
+    if (n.k === "ref") out.add(n.path);
+    else if (n.k === "un") walk(n.a);
+    else if (n.k === "bin") (walk(n.a), walk(n.b));
+    else if (n.k === "tern") (walk(n.c), walk(n.a), walk(n.b));
+    else if (n.k === "call") n.args.forEach(walk);
+  };
+  walk(parseFormula(formula));
+  return [...out];
+}
 
 const vars: Record<string, number> = { "ability.dex.mod": 3, prof: 2, "class.cleric.level": 5, "skill.sleight-of-hand": 7, "equipped.armor": 0 };
 const r = (p: string) => vars[p];
@@ -37,7 +51,7 @@ describe("formula", () => {
     for (const f of ["if(1, 2)", "clamp(5)", "min()", "max()", "floor(1, 2)", "round(1.5, 1)", "abs()", "table(1)"]) expect(() => evaluate(f, r), f).toThrow(FormulaError);
     expect(() => evaluate("clamp(5)", r)).toThrow(/clamp\(\) takes 3 arguments, got 1/);
     expect(() => evaluate("table(1)", r)).toThrow(/table\(\) takes at least 2 arguments, got 1/);
-    expect(() => formulaRefs("if(@prof)")).toThrow(FormulaError);
+    expect(() => parseFormula("if(@prof)")).toThrow(FormulaError);
     expect(evaluate("min(4) + max(1, 2, 3) + clamp(9, 1, 5) + table(2, 7, 8) + if(0, 1, 2)", r)).toBe(4 + 3 + 5 + 8 + 2);
   });
   it("refs & templates", () => {

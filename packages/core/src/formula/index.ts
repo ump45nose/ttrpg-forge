@@ -250,21 +250,6 @@ export function evaluate(formula: FormulaInput, resolve: Resolver, opts: EvalOpt
   return ev(parseFormula(src));
 }
 
-/** All `@refs` a formula reads — used for dependency display and validation. */
-export function formulaRefs(formula: FormulaInput): string[] {
-  if (typeof formula !== "string") return [];
-  const out = new Set<string>();
-  const walk = (n: FormulaNode) => {
-    if (n.k === "ref") out.add(n.path);
-    else if (n.k === "un") walk(n.a);
-    else if (n.k === "bin") (walk(n.a), walk(n.b));
-    else if (n.k === "tern") (walk(n.c), walk(n.a), walk(n.b));
-    else if (n.k === "call") n.args.forEach(walk);
-  };
-  walk(parseFormula(formula));
-  return [...out];
-}
-
 /**
  * Substitute formula fragments inside a roll template so it becomes a plain
  * dice expression: "1d8 + @ability.str.mod" -> "1d8 + 3", "[[@prof * 2]]d6" -> "4d6".

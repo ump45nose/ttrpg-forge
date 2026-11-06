@@ -33,15 +33,6 @@ export function seededRng(seed: number): Rng {
   };
 }
 
-/** Returns preset values in order (manual / physical dice input), falling back to `fallback`. */
-export function presetRng(values: number[], fallback: Rng = cryptoRng): Rng {
-  const queue = [...values];
-  return (sides) => {
-    const v = queue.shift();
-    return v === undefined ? fallback(sides) : Math.min(Math.max(1, Math.round(v)), sides);
-  };
-}
-
 export type DiceTerm = {
   kind: "dice";
   sign: 1 | -1;
@@ -197,26 +188,4 @@ export function roll(expr: string, opts: RollOptions = {}): RollResult {
     }
   }
   return out;
-}
-
-/** Min / max / average of an expression, for previews ("2d6+3 ≈ 10"). */
-export function diceStats(expr: string): { min: number; max: number; avg: number } {
-  let min = 0;
-  let max = 0;
-  let avg = 0;
-  for (const t of parseDice(expr)) {
-    if (t.kind === "const") {
-      min += t.sign * t.value;
-      max += t.sign * t.value;
-      avg += t.sign * t.value;
-      continue;
-    }
-    const n = t.keep ? (t.keep.mode[0] === "k" ? t.keep.n : t.count - t.keep.n) : t.count;
-    const lo = n;
-    const hi = n * t.sides;
-    const mean = (n * (t.sides + 1)) / 2; // approximate for keep/drop
-    if (t.sign > 0) (min += lo, max += hi, avg += mean);
-    else (min -= hi, max -= lo, avg -= mean);
-  }
-  return { min, max, avg };
 }

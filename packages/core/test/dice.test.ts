@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { diceStats, multiplyDice, normalizeDice, parseDice, presetRng, roll, seededRng, splitDice, DiceError } from "../src";
+import { multiplyDice, normalizeDice, parseDice, roll, seededRng, splitDice, DiceError, type Rng } from "../src";
+
+/** Dice that come up as listed. */
+const presetRng = (values: number[]): Rng => () => values.shift()!;
 
 describe("dice", () => {
   it("parses expressions", () => {
@@ -55,8 +58,5 @@ describe("dice", () => {
       expect(x).toBeGreaterThanOrEqual(1);
       expect(x).toBeLessThanOrEqual(20);
     }
-  });
-  it("stats", () => {
-    expect(diceStats("2d6+3")).toEqual({ min: 5, max: 15, avg: 10 });
   });
 });

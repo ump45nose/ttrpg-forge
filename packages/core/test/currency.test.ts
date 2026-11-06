@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCurrency, fromCp, parseCost, pay, toCp } from "../src";
+import { fromCp, parseCost, pay, toCp } from "../src";
 
 describe("currency", () => {
   it("reads item prices", () => {
@@ -30,10 +30,5 @@ describe("currency", () => {
   it("refuses what the purse can't cover", () => {
     expect(pay({ gp: 1 }, 101)).toBeNull();
     expect(pay({}, 0)).toEqual({});
-  });
-
-  it("formats a purse", () => {
-    expect(formatCurrency({ gp: 15, sp: 5 })).toBe("15 gp 5 sp");
-    expect(formatCurrency({})).toBe("0 gp");
   });
 });
