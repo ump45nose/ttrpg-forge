@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Check, ImagePlus, ImageUp, KeyRound, LoaderCircle, PlugZap, RotateCcw, Trash2, Wand2, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Cropper, { type Area, type MediaSize } from "react-easy-crop";
 import { db, type StoredImage } from "../../app/db";
 import { i18n, useT } from "../../app/i18n";
@@ -19,9 +19,14 @@ type Tab = "generate" | "upload" | "recent";
 
 /** Object URL for a blob, revoked when it changes or the component goes away. */
 function useObjectUrl(src: Blob | string | undefined): string | undefined {
-  const url = useMemo(() => (src instanceof Blob ? URL.createObjectURL(src) : src), [src]);
-  useEffect(() => () => void (src instanceof Blob && url && URL.revokeObjectURL(url)), [src, url]);
-  return url;
+  const [made, setMade] = useState<{ blob: Blob; url: string }>();
+  useEffect(() => {
+    if (!(src instanceof Blob)) return;
+    const url = URL.createObjectURL(src);
+    setMade({ blob: src, url });
+    return () => URL.revokeObjectURL(url);
+  }, [src]);
+  return src instanceof Blob ? (made?.blob === src ? made.url : undefined) : src;
 }
 
 /**
@@ -342,9 +347,12 @@ function CropFlow({ req, source, onBack }: { req: StudioRequest; source: Blob | 
   const [zoom, setZoom] = useState(1);
   const [areas, setAreas] = useState<Record<string, Area>>({});
   const [busy, setBusy] = useState(false);
+  const finishing = useRef(false);
   const step = steps[i];
 
   const finish = async (all: Record<string, Area>) => {
+    if (finishing.current) return;
+    finishing.current = true;
     setBusy(true);
     try {
       const out: Record<string, string> = {};
@@ -353,6 +361,7 @@ function CropFlow({ req, source, onBack }: { req: StudioRequest; source: Blob | 
       finishStudio();
     } catch {
       toast({ content: t("portrait.failed"), tone: "bad" });
+      finishing.current = false;
       setBusy(false);
     }
   };
