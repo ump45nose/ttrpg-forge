@@ -185,6 +185,9 @@ export const SYSTEMS: Record<string, GameSystem> = { [DND5E_2024.id]: DND5E_2024
 
 export const abilityMod = (score: number) => Math.floor((score - 10) / 2);
 
+/** The fixed Hit Point gain for a Hit Die instead of rolling it: d8 → 5. */
+export const hitDieAverage = (die: number) => Math.floor(die / 2) + 1;
+
 export function pointBuyCost(scores: Record<Ability, number>, sys: GameSystem = DND5E_2024): number | null {
   let total = 0;
   for (const a of sys.abilities) {

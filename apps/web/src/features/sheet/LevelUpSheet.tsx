@@ -1,4 +1,4 @@
-import { type Build, type ChoiceView, type SheetDiff } from "@forge/core";
+import { hitDieAverage, type Build, type ChoiceView, type SheetDiff } from "@forge/core";
 import { ChevronsUp, Dices, HeartPulse, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useCharacters } from "../../app/characters";
@@ -76,7 +76,7 @@ function HpStep({ onSettle }: { onSettle: (hp?: number | "max") => void }) {
   const die = sheet.classes.find((c) => c.id === classId)?.hitDie ?? 8;
   const con = sheet.abilities.con.mod;
   const forcedMax = engine.reg.system.hp.levelUp === "max";
-  const avg = Math.floor(die / 2) + 1;
+  const avg = hitDieAverage(die);
   const [roll, setRoll] = useState<number | null>(null);
   const settle = useOnce(roll, onSettle);
   const plus = (x: number) => `${Math.max(1, x + con)}`;

@@ -1,4 +1,4 @@
-import type { ClassEntity, Entity } from "@forge/core";
+import { hitDieAverage, type ClassEntity, type Entity } from "@forge/core";
 import { Dices, Minus, Plus } from "lucide-react";
 import { useT } from "../../../app/i18n";
 import { AnimatedNumber } from "../../../ui/AnimatedNumber";
@@ -134,7 +134,7 @@ function HpPicker({ e }: { e: ClassEntity }) {
             value={build.hpMethod}
             onChange={(m) => set(m)}
           />
-          <p className="text-xs text-ink-3">{t(`builder.hp.${build.hpMethod}Hint`, { avg: Math.floor(die / 2) + 1, die })}</p>
+          <p className="text-xs text-ink-3">{t(`builder.hp.${build.hpMethod}Hint`, { avg: hitDieAverage(die), die })}</p>
           {build.hpMethod === "rolled" && (
             <div className="space-y-2">
               <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
@@ -145,7 +145,7 @@ function HpPicker({ e }: { e: ClassEntity }) {
                       inputMode="numeric"
                       aria-label={t("builder.hp.levelRoll", { n: i + 2 })}
                       value={v ?? ""}
-                      placeholder={String(Math.floor(die / 2) + 1)}
+                      placeholder={String(hitDieAverage(die))}
                       onChange={(ev) => {
                         const n = Number(ev.target.value.replace(/\D/g, ""));
                         set("rolled", rolls.map((x, j) => (j === i ? (n >= 1 ? Math.min(die, n) : undefined) : x)));

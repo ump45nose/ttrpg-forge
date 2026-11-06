@@ -8,6 +8,7 @@ import { preview, type Preview } from "./diff";
 import { PackRegistry } from "./pack/registry";
 import { effectiveEvents, replay, type PlayState } from "./play";
 import { foldInventory } from "./play/inventory";
+import { hitDieAverage } from "./system/dnd5e";
 import { localize, type Locale } from "./text";
 import type { Build, Character, RulePack, SampleCharacter } from "./schema/types";
 
@@ -72,8 +73,8 @@ export class Engine {
     if (!classId || build.levels.length >= this.levelCap(build)) return [];
     if (this.reg.system.hp.levelUp === "max") return [{ op: "addLevel", classId }];
     const die = this.reg.getOf("class", classId)?.hitDie ?? 8;
-    const value = hp === "max" ? die : hp ?? Math.floor(die / 2) + 1;
-    const natural = build.hpMethod === "max" ? die : build.hpMethod === "average" ? Math.floor(die / 2) + 1 : undefined;
+    const value = hp === "max" ? die : hp ?? hitDieAverage(die);
+    const natural = build.hpMethod === "max" ? die : build.hpMethod === "average" ? hitDieAverage(die) : undefined;
     if (natural === value) return [{ op: "addLevel", classId }];
     const keep: BuildOp[] =
       build.hpMethod === "rolled"

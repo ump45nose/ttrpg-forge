@@ -21,7 +21,7 @@ import {
   type ResourceGrant,
   type SpellcastingGrant,
 } from "../schema/types";
-import { ABILITY_NAMES, abilityMod } from "../system/dnd5e";
+import { ABILITY_NAMES, abilityMod, hitDieAverage } from "../system/dnd5e";
 import type { LocalizedText } from "../text";
 import { StatEngine, type Contribution } from "./stats";
 
@@ -225,10 +225,9 @@ const L = (en: string, zh: string): LocalizedText => ({ en, zh });
 export function levelHp(reg: PackRegistry, build: Build, index: number): number {
   const l = build.levels[index];
   const die = reg.getOf("class", l?.classId)?.hitDie ?? 8;
-  const avg = Math.floor(die / 2) + 1;
   if (reg.system.hp.levelUp === "max" || build.hpMethod === "max") return die;
   if (build.hpMethod === "rolled" && l?.hp) return l.hp;
-  return avg;
+  return hitDieAverage(die);
 }
 
 /* ───────────────────────── derive ───────────────────────── */
@@ -358,8 +357,7 @@ export function derive(reg: PackRegistry, build: Build, opts: DeriveOptions = {}
     let dice = 0;
     build.levels.forEach((l, i) => {
       const die = reg.getOf("class", l.classId)?.hitDie ?? 8;
-      const avg = Math.floor(die / 2) + 1;
-      if (i === 0) dice += reg.system.hp.firstLevel === "max" ? die : avg;
+      if (i === 0) dice += reg.system.hp.firstLevel === "max" ? die : hitDieAverage(die);
       else dice += levelHp(reg, build, i);
     });
     const conTotal = con * level;
