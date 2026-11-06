@@ -6,6 +6,7 @@ import { toast } from "../ui/Toast";
 import { db, type StoredPack } from "./db";
 import i18n from "i18next";
 import { host, useHostRevision } from "./host";
+import { persist } from "./persist";
 
 /** The always-present pack that holds custom backgrounds, species, items... made in the app. */
 export const LOCAL_PACK_ID = "local:homebrew";
@@ -27,8 +28,13 @@ export function orderedPacks(packs: StoredPack[]): StoredPack[] {
   return local ? [...rest, local] : rest;
 }
 
+let writes: Promise<void> = Promise.resolve();
+/** Changes are applied in memory at once; their writes run one at a time, in call order. */
+function write(fn: () => Promise<unknown>): Promise<void> {
+  return (writes = persist(writes.then(fn)));
+}
+
 interface PackStore {
-  loaded: boolean;
   packs: StoredPack[];
   load(): Promise<void>;
   save(p: StoredPack): Promise<void>;
@@ -44,20 +50,21 @@ interface PackStore {
 }
 
 export const usePacks = create<PackStore>()((set, get) => ({
-  loaded: false,
   packs: [],
   async load() {
-    set({ loaded: true, packs: await db.packs.toArray() });
+    await writes;
+    set({ packs: await db.packs.toArray() });
   },
-  async save(p) {
+  save(p) {
     const order = p.order ?? Math.max(0, ...get().packs.map((x) => x.order ?? 0)) + 1;
-    const next = { ...p, order, updatedAt: Date.now() };
-    await db.packs.put(next);
+    // the local pack can't be switched off: house rules and new homebrew go there
+    const next = { ...p, order, updatedAt: Date.now(), enabled: p.enabled || p.id === LOCAL_PACK_ID };
     set({ packs: [...get().packs.filter((x) => x.id !== p.id), next] });
+    return write(() => db.packs.put(next));
   },
-  async remove(id) {
-    await db.packs.delete(id);
+  remove(id) {
     set({ packs: get().packs.filter((x) => x.id !== id) });
+    return write(() => db.packs.delete(id));
   },
   async move(id, dir) {
     const list = orderedPacks(get().packs).filter((p) => p.id !== LOCAL_PACK_ID);
@@ -66,8 +73,8 @@ export const usePacks = create<PackStore>()((set, get) => ({
     if (i < 0 || j < 0 || j >= list.length) return;
     [list[i], list[j]] = [list[j]!, list[i]!];
     const renumbered = list.map((p, k) => ({ ...p, order: k + 1 }));
-    await db.packs.bulkPut(renumbered);
     set({ packs: [...renumbered, ...get().packs.filter((p) => p.id === LOCAL_PACK_ID)] });
+    return write(() => db.packs.bulkPut(renumbered));
   },
   upsertLocal(e) {
     return get().upsertIn(LOCAL_PACK_ID, e);
@@ -131,7 +138,7 @@ let engineCache: { rev: number; user: StoredPack[]; base: number; engine: Engine
 export function engineFor(rev: number, user: StoredPack[]): Engine {
   if (engineCache?.rev !== rev || engineCache.user !== user || engineCache.base !== BASE_PACKS.length) {
     const enabledUser = orderedPacks(user)
-      .filter((p) => p.enabled)
+      .filter((p) => p.enabled || p.id === LOCAL_PACK_ID)
       .map((p) => p.pack);
     engineCache = { rev, user, base: BASE_PACKS.length, engine: new Engine([...BASE_PACKS, ...host.get("rulePacks"), ...enabledUser]) };
   }
