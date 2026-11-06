@@ -442,15 +442,17 @@ export function restPreview(state: PlayState, sheet: Sheet, kind: RestKind): Res
   };
 }
 
-/** Damage after Resistance / Vulnerability / Immunity (sheet tags `resist:fire`, `immune:poison`...). */
+/** Damage after Resistance / Vulnerability / Immunity (sheet tags `resist:fire`, `vuln:cold`, `immune:poison`...). */
 export function adjustDamage(sheet: Sheet, amount: number, type: string | undefined): { amount: number; rule?: "resist" | "immune" | "vulnerable" } {
   if (!type) return { amount };
   const has = (k: string) => sheet.tags.includes(`${k}:${type}`) || sheet.tags.includes(`${k}:all`);
   if (has("immune")) return { amount: 0, rule: "immune" };
   const resist = has("resist");
-  const vuln = has("vulnerable");
-  if (resist && !vuln) return { amount: Math.floor(amount / 2), rule: "resist" };
-  if (vuln && !resist) return { amount: amount * 2, rule: "vulnerable" };
+  const vuln = has("vuln") || has("vulnerable");
+  // 2024: Resistance applies before Vulnerability (7 → 3 → 6); neither label describes that net result
+  if (resist && vuln) return { amount: Math.floor(amount / 2) * 2 };
+  if (resist) return { amount: Math.floor(amount / 2), rule: "resist" };
+  if (vuln) return { amount: amount * 2, rule: "vulnerable" };
   return { amount };
 }
 

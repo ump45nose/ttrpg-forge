@@ -101,7 +101,7 @@ pnpm validate:pack 你的包.json
 
 | 标签 | 效果 |
 |---|---|
-| `resist:<伤害类型>` `immune:<…>` `vuln:<…>` | 角色卡显示抗性、免疫、易伤 |
+| `resist:<伤害类型>` `immune:<…>` `vuln:<…>` | 角色卡显示抗性、免疫、易伤，记录受伤时自动减半、归零或翻倍；抗性和易伤同时存在时先减半再翻倍 |
 | `adv:<目标>`、`dis:<目标>` | 角色卡提示优势或劣势。目标如 `save.dex`、`save.concentration`、`skill.stealth`、`check.str`、`attack.spell`、`initiative` |
 | `size:<体型>` | 体型 |
 | `once-per-turn` `rider` | 战斗页「记得用」提醒，角色卡标「记得用」；带 `rider` 且触发写着 hit（命中）的动作、以及带 `rider` 的法术（斩击类），会出现在武器攻击的「命中后还能追加」里 |

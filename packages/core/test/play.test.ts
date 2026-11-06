@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  adjustDamage,
   applyOps,
   canUse,
   concentrationDC,
@@ -156,6 +157,36 @@ describe("play: effects & concentration", () => {
     expect(state.deathSaves.failure).toBe(0);
     expect(sheet.hpMax).toBe(max);
     expect(hpCurrent(state, sheet)).toBe(0);
+  });
+});
+
+describe("play: damage adjustments", () => {
+  const tagged = (id: string, ...tags: string[]) => ({ id, type: "effect" as const, name: id, grants: tags.map((tag) => ({ type: "tag" as const, tag })) });
+  const e = new Engine([
+    fixturePack,
+    {
+      id: "test:tags",
+      version: "1",
+      system: "dnd5e-2024",
+      name: "test",
+      entities: [tagged("effect:soaked", "vuln:fire"), tagged("effect:warded", "resist:fire"), tagged("effect:old-format", "vulnerable:cold"), tagged("effect:stone", "immune:fire")],
+    },
+  ]);
+  const sheetWith = (...effects: string[]) => {
+    const c = character("class:fighter", 1);
+    for (const effect of effects) push(c, { type: "effect.add", effect });
+    return e.play(c).sheet;
+  };
+
+  it("vuln:<type> doubles damage (vulnerable:<type> still works)", () => {
+    expect(adjustDamage(sheetWith("effect:soaked"), 7, "fire")).toEqual({ amount: 14, rule: "vulnerable" });
+    expect(adjustDamage(sheetWith("effect:old-format"), 5, "cold")).toEqual({ amount: 10, rule: "vulnerable" });
+    expect(adjustDamage(sheetWith(), 7, "poison")).toEqual({ amount: 3, rule: "resist" });
+  });
+  it("2024: Resistance applies before Vulnerability; Immunity beats both", () => {
+    expect(adjustDamage(sheetWith("effect:soaked", "effect:warded"), 7, "fire").amount).toBe(6);
+    expect(adjustDamage(sheetWith("effect:soaked", "effect:warded"), 8, "fire").amount).toBe(8);
+    expect(adjustDamage(sheetWith("effect:soaked", "effect:stone"), 7, "fire")).toEqual({ amount: 0, rule: "immune" });
   });
 });
 
