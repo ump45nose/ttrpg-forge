@@ -424,6 +424,7 @@ export function ActionForm({ g, onChange, resources, bare = false }: { g: Action
     set({ cost: next.length ? next : undefined });
   };
   const dmg = a.damage?.[0];
+  const rest = a.damage?.slice(1) ?? [];
   // the type can be picked before the dice; it applies once there are dice
   const [dmgType, setDmgType] = useState("force");
   return (
@@ -455,10 +456,10 @@ export function ActionForm({ g, onChange, resources, bare = false }: { g: Action
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Field label={t("homebrew.damage")} hint={t("common.optional")}>
-          <Input value={dmg?.dice ?? ""} placeholder="2d6 + @ability.str.mod" onChange={(e) => set({ damage: e.target.value ? [{ dice: e.target.value, type: dmg?.type ?? dmgType }, ...(a.damage?.slice(1) ?? [])] : undefined })} />
+          <Input value={dmg?.dice ?? ""} placeholder="2d6 + @ability.str.mod" onChange={(e) => set({ damage: e.target.value ? [{ dice: e.target.value, type: dmg?.type ?? dmgType }, ...rest] : rest.length ? rest : undefined })} />
         </Field>
         <Field label={t("homebrew.damageType")}>
-          <Select value={dmg?.type ?? dmgType} onChange={(type) => (dmg ? set({ damage: [{ ...dmg, type }, ...(a.damage?.slice(1) ?? [])] }) : setDmgType(type))} options={[...DAMAGE_TYPES, "weapon"].map((d) => ({ id: d, label: n.damage(d) }))} />
+          <Select value={dmg?.type ?? dmgType} onChange={(type) => (dmg ? set({ damage: [{ ...dmg, type }, ...rest] }) : setDmgType(type))} options={[...DAMAGE_TYPES, "weapon"].map((d) => ({ id: d, label: n.damage(d) }))} />
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-2">
