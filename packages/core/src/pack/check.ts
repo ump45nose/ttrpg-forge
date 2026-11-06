@@ -3,7 +3,7 @@ import { derive } from "../derive/sheet";
 import { Engine } from "../engine";
 import { parseFormula, resolveTemplate } from "../formula";
 import type { ActionDef, Entity, Formula, Grant, RulePack } from "../schema/types";
-import { parseRulePack } from "../schema/zod";
+import { EntitySchema, parseRulePack } from "../schema/zod";
 import { localize } from "../text";
 import type { PackStats } from "./registry";
 
@@ -37,6 +37,12 @@ export function checkPack(data: unknown, base: RulePack[]): PackReport {
   const reg = engine.reg;
   const stats = reg.statsOf(pack.id);
   for (const t of stats?.missingTargets ?? []) errors.push(`patch target ${t} does not exist`);
+  for (const r of stats?.unmatchedRemovals ?? []) warnings.push(`patch ${r} matched nothing`);
+  for (const t of new Set((pack.patches ?? []).map((p) => p.target))) {
+    const e = reg.get(t);
+    const r = e && EntitySchema.safeParse(e);
+    if (r && !r.success) errors.push(`patch ${t}: the patched entity is invalid (${r.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ")})`);
+  }
   for (const r of pack.requires ?? []) if (!packs.some((p) => p.id === r)) warnings.push(`requires "${r}", which is not loaded here; references into it are reported as missing`);
 
   // ids
@@ -68,6 +74,11 @@ export function checkPack(data: unknown, base: RulePack[]): PackReport {
   const ref = (where: string, id: string | undefined) => {
     if (id && !exists(id)) errors.push(`${where}: ${id} does not exist`);
   };
+  // tool proficiencies and weapon mastery are keyed by item id: "item:thieves-tools", "item:longsword"
+  const profKey = (where: string, kind: string, key: string) => {
+    if (kind === "tool" && !reg.getOf("item", key)) warnings.push(`${where}: tool proficiency "${key}" matches no item`);
+    if (kind === "mastery" && !reg.getOf("item", key)?.weapon) warnings.push(`${where}: weapon mastery "${key}" matches no weapon`);
+  };
   const action = (where: string, a: Partial<ActionDef> | undefined) => {
     if (!a) return;
     formula(`${where} when`, a.when);
@@ -95,9 +106,13 @@ export function checkPack(data: unknown, base: RulePack[]): PackReport {
         case "feature":
           grants(`${where} › ${g.id}`, g.grants);
           break;
+        case "proficiency":
+          profKey(where, g.kind, g.key);
+          break;
         case "choice":
           formula(`${where} choice ${g.id} count`, g.count);
           if (g.from.kind === "options") for (const o of g.from.options) grants(`${where} › ${g.id}/${o.id}`, o.grants);
+          if (g.from.kind === "proficiency" && g.from.keys !== "any") for (const k of g.from.keys) profKey(`${where} choice ${g.id}`, g.from.profKind, k);
           if (g.from.kind === "entity") {
             for (const id of g.from.ids ?? []) ref(`${where} choice ${g.id}`, id);
             formula(`${where} choice ${g.id} minLevel`, g.from.minLevel);

@@ -43,11 +43,15 @@ function editGrants(list: Grant[] | undefined, edits: GrantEdits | undefined): G
   return [...kept, ...(edits.add ?? [])];
 }
 
-/** Returns a patched copy; never mutates the pack's entity. */
-export function applyPatch(e: Entity, p: EntityPatch): Entity {
+function withSet(e: Entity, p: EntityPatch): Entity {
   // id and type are structural and can't be changed by a patch
   const { id: _id, type: _type, ...set } = p.set ?? {};
-  let out = { ...e, ...set } as Entity;
+  return { ...e, ...set } as Entity;
+}
+
+/** Returns a patched copy; never mutates the pack's entity. */
+export function applyPatch(e: Entity, p: EntityPatch): Entity {
+  let out = withSet(e, p);
   if (p.grants) out = { ...out, grants: editGrants(out.grants, p.grants) };
   if (p.starting && out.type === "class") out = { ...out, starting: editGrants(out.starting, p.starting) ?? [] };
   if (p.levels && (out.type === "class" || out.type === "subclass")) {
@@ -55,5 +59,18 @@ export function applyPatch(e: Entity, p: EntityPatch): Entity {
     for (const [lv, edits] of Object.entries(p.levels)) levels[lv] = editGrants(levels[lv], edits) ?? [];
     out = { ...out, levels };
   }
+  return out;
+}
+
+/** The removals of `p` that match no grant of `e`: "class:x@3 remove {"type":"feature","id":"y"}". */
+export function unmatchedRemovals(e: Entity, p: EntityPatch): string[] {
+  const t = withSet(e, p);
+  const out: string[] = [];
+  const check = (where: string, list: Grant[] | undefined, edits: GrantEdits | undefined) => {
+    for (const m of edits?.remove ?? []) if (!list?.some((g) => grantMatches(g, m))) out.push(`${where} remove ${JSON.stringify(m)}`);
+  };
+  check(p.target, t.grants, p.grants);
+  check(`${p.target} starting`, t.type === "class" ? t.starting : undefined, p.starting);
+  for (const [lv, edits] of Object.entries(p.levels ?? {})) check(`${p.target}@${lv}`, t.type === "class" || t.type === "subclass" ? t.levels[lv] : undefined, edits);
   return out;
 }

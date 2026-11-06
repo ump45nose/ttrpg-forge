@@ -1,7 +1,7 @@
 import type { Entity, EntityOf, EntityType, Grant, RulePack } from "../schema/types";
 import { allVariants } from "../text";
 import { configureSystem, DND5E_2024, type GameSystem, SYSTEMS } from "../system/dnd5e";
-import { applyPatch } from "./patch";
+import { applyPatch, unmatchedRemovals } from "./patch";
 
 export interface PackStats {
   /** Entities this pack defines. */
@@ -11,6 +11,8 @@ export interface PackStats {
   /** Patches applied (and how many found no target). */
   patches: number;
   missingTargets: string[];
+  /** Patch removals that matched no grant, e.g. `class:fighter@2 remove {"id":"x"}`. */
+  unmatchedRemovals: string[];
   systemConfig: boolean;
 }
 
@@ -35,7 +37,7 @@ export class PackRegistry {
     this.globalGrants = this.packs.flatMap((p) => p.globalGrants ?? []);
     // packs apply in order: later definitions replace, later patches edit whatever is current
     for (const pack of this.packs) {
-      const st: PackStats = { entities: pack.entities.length, overrides: 0, patches: 0, missingTargets: [], systemConfig: !!pack.systemConfig && Object.keys(pack.systemConfig).length > 0 };
+      const st: PackStats = { entities: pack.entities.length, overrides: 0, patches: 0, missingTargets: [], unmatchedRemovals: [], systemConfig: !!pack.systemConfig && Object.keys(pack.systemConfig).length > 0 };
       for (const e of pack.entities) {
         if (this.byId.has(e.id)) st.overrides++;
         this.byId.set(e.id, e);
@@ -47,6 +49,7 @@ export class PackRegistry {
           st.missingTargets.push(p.target);
           continue;
         }
+        st.unmatchedRemovals.push(...unmatchedRemovals(cur, p));
         this.byId.set(p.target, applyPatch(cur, p));
         st.patches++;
       }

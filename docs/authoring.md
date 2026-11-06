@@ -69,7 +69,7 @@ pnpm validate:pack 你的包.json
 | type | 作用 | 例子 |
 |---|---|---|
 | `modifier` | 改一个数值。`op`：`add`（默认，相加）/ `atLeast` / `override` / `base`；可加 `when` 条件 | `{"type":"modifier","target":"ac","value":1,"when":"@equipped.armor"}` |
-| `proficiency` | 熟练。`kind`：`save` `skill` `armor` `weapon` `tool` `language` `mastery`；`level` 可写 `half` / `expertise` | `{"type":"proficiency","kind":"skill","key":"stealth"}` |
+| `proficiency` | 熟练。`kind`：`save` `skill` `armor` `weapon` `tool` `language` `mastery`；`level` 可写 `half` / `expertise`；`tool` 的 `key` 写工具的物品 id，`mastery` 写武器的物品 id | `{"type":"proficiency","kind":"skill","key":"stealth"}`、`{"type":"proficiency","kind":"tool","key":"item:thieves-tools"}` |
 | `resource` | 可消耗的次数，带恢复规则 | 见示例包的 `house-burst` |
 | `action` | 动作卡：攻击、豁免、伤害、治疗、消耗、施加效果 | 见下 |
 | `feature` | 有名字的特性，出现在角色卡上；可以嵌套 grants | `tags` 写 `once-per-turn` / `rider`，战斗页的「记得用」区会列出它 |
@@ -160,7 +160,7 @@ pnpm validate:pack 你的包.json
   { "target": "class:fighter", "levels": { "2": { "remove": [{ "type": "feature", "id": "action-surge" }] } } }
 ]
 ```
-`remove` 的匹配条件可以组合 `type`、`id`、`key`、`target`，写出的条件都满足才会移除。
+`remove` 的匹配条件可以组合 `type`、`id`、`key`、`target`，写出的条件都满足才会移除；一条也没匹配上的 `remove` 多半是写错了，`validate:pack` 会给出警告。`set` 改完的实体仍要符合格式，比如 `"hitDie": "10"` 写成字符串会报错。
 
 **给职业加一个特性**：用补丁的 `levels`，给某一级 `add` 一个 `feature`。
 
@@ -229,6 +229,8 @@ pnpm test                                             # 改了引擎或内置包
 `validate:pack` 会做这些事：
 - 按 schema 校验格式。
 - 查找不存在的引用 id 和补丁目标。
+- 按 schema 重新校验打过补丁的实体；没匹配到任何东西的 `remove` 给出警告。
+- 工具熟练的 key 找不到对应物品、武器精通的 key 找不到对应武器时给出警告。
 - 检查公式能否解析。
 - 用包里的职业、子职、种族、背景、专长和状态各建一个示例角色，报告未知引用和构筑错误。
 
