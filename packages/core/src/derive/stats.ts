@@ -1,5 +1,5 @@
 import type { Collected, SourceRef } from "../build/collect";
-import { evaluate, type Resolver } from "../formula";
+import { evaluate, FormulaError, type Resolver } from "../formula";
 import type { ModifierGrant, ModifierOp } from "../schema/types";
 import type { LocalizedText } from "../text";
 
@@ -66,22 +66,29 @@ export class StatEngine {
     return this.fallback(path);
   };
 
-  eval(formula: string | number | boolean): number {
-    return evaluate(formula, this.resolve, {
-      onUnknown: (p) => {
-        this.warn(`Unknown reference @${p}`);
-        return 0;
-      },
-    });
+  /** A formula that can't be parsed counts as 0 and is reported in `warnings`: one bad pack formula must not break the sheet. */
+  eval(formula: string | number | boolean, where?: string): number {
+    try {
+      return evaluate(formula, this.resolve, {
+        onUnknown: (p) => {
+          this.warn(`Unknown reference @${p}`);
+          return 0;
+        },
+      });
+    } catch (e) {
+      if (!(e instanceof FormulaError)) throw e;
+      this.warn(where ? `${where}: ${e.message}` : e.message);
+      return 0;
+    }
   }
 
-  private warn(msg: string) {
+  warn(msg: string) {
     if (!this.warnings.includes(msg)) this.warnings.push(msg);
   }
 
   private safeEval(formula: string | number | boolean, where: string): number {
     try {
-      return this.eval(formula);
+      return this.eval(formula, where);
     } catch (e) {
       this.warn(`${where}: ${(e as Error).message}`);
       return 0;

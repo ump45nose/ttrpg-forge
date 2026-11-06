@@ -312,6 +312,44 @@ describe("pack schema", () => {
   });
 });
 
+describe("derive: broken pack formulas", () => {
+  const e = new Engine([
+    fixturePack,
+    {
+      id: "test:broken",
+      version: "1",
+      system: "dnd5e-2024",
+      name: "test",
+      entities: [
+        {
+          id: "species:odd",
+          type: "species",
+          name: "Odd",
+          size: "Medium",
+          speed: 30,
+          grants: [
+            { type: "resource", id: "resource:broken", name: "Broken", max: "1 +", recovery: [{ on: "long", amount: "all" }] },
+            { type: "action", action: { id: "action:broken", name: "Broken strike", activation: "action", attack: { bonus: "@prof +", kind: "melee" }, damage: [{ dice: "1d6", type: "bludgeoning" }] } },
+            { type: "dice", on: ["damage"], dice: "[[2 *]]d4", label: "Broken dice" },
+            { type: "choice", id: "odd-pick", name: "Pick", count: "max(1,", from: { kind: "entity", entityType: "feat" } },
+            { type: "modifier", target: "ac", value: 1 },
+          ],
+        },
+      ],
+    },
+  ]);
+
+  it("count as 0 with a sheet warning instead of throwing", () => {
+    const base = e.evaluate(fighter()).sheet;
+    const { sheet } = e.evaluate(applyOps(fighter(), [{ op: "setSpecies", id: "species:odd" }]));
+    expect(sheet.resources.find((r) => r.id === "resource:broken")!.max).toBe(0);
+    expect(sheet.actions.find((a) => a.id.endsWith("#action:broken"))!.attack!.bonus).toBe(0);
+    expect(sheet.dice.some((d) => d.label === "Broken dice")).toBe(false);
+    expect(sheet.ac).toBe(base.ac + 1);
+    for (const f of ["1 +", "@prof +", "2 *", "max(1,"]) expect(sheet.warnings.join("\n")).toContain(`formula "${f}"`);
+  });
+});
+
 describe("character import", () => {
   const exported = (play: unknown[]): unknown => JSON.parse(JSON.stringify({ ...engine.newCharacter("T"), build: fighter(), play }));
   const valid = [

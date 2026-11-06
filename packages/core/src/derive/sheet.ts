@@ -1,6 +1,6 @@
 import { collect, type ChoiceInstance, type Collected, type CollectResult, type Issue, type SourceRef } from "../build/collect";
 import { parseDice, formatDice } from "../dice";
-import { resolveTemplate } from "../formula";
+import { FormulaError, resolveTemplate } from "../formula";
 import type { PackRegistry } from "../pack/registry";
 import {
   ABILITIES,
@@ -743,7 +743,14 @@ export function derive(reg: PackRegistry, build: Build, opts: DeriveOptions = {}
   const dice: DiceBonusView[] = col.grants.flatMap((c): DiceBonusView[] => {
     const g = c.grant;
     if (g.type !== "dice" || (g.when && !stats.eval(g.when))) return [];
-    const resolved = resolveTemplate(g.dice, stats.resolve, { onUnknown: () => 0 }).replace(/\s+/g, "");
+    let resolved: string;
+    try {
+      resolved = resolveTemplate(g.dice, stats.resolve, { onUnknown: () => 0 }).replace(/\s+/g, "");
+    } catch (e) {
+      if (!(e instanceof FormulaError)) throw e;
+      stats.warn(e.message);
+      return [];
+    }
     return [{ on: g.on, dice: resolved, damageType: g.damageType, kinds: g.kinds, properties: g.properties, once: g.once, label: g.label ?? c.source.name, source: c.source }];
   });
 
