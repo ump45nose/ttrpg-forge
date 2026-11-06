@@ -22,7 +22,7 @@ pnpm build            # 产物在 apps/web/dist/
 | 要求 | 原因 |
 |---|---|
 | **有效的 HTTPS 证书**（不能是自签名） | 手机只有在 HTTPS 下才能「添加到主屏幕」安装 PWA、启用离线缓存 |
-| 部署在**根路径** `/` | 路由和 Service Worker 作用域都按根路径构建；如必须用子路径，告诉开发者把 Vite `base` 改成构建参数 |
+| 部署在**根路径** `/`，或按子路径构建 | 路由、资源地址和 Service Worker 作用域都按构建时的路径生成。子路径用 `VITE_BASE_PATH=/forge/ pnpm build`（以 `/` 开头和结尾），下文缓存规则和 nginx 配置里的路径都要加上同样的前缀 |
 | 未知路径回退到 `/index.html` | 单页应用：`/c/<id>`、`/settings` 这些地址刷新时也要能打开 |
 | 正确的缓存头（见下） | 否则用户可能一直卡在旧版本，或每次都重新下载 |
 
@@ -30,7 +30,7 @@ pnpm build            # 产物在 apps/web/dist/
 
 | 路径 | Cache-Control |
 |---|---|
-| `/index.html`、`/sw.js`、`/registerSW.js`、`/manifest.webmanifest`、`/workbox-*.js` | `no-cache` |
+| `/index.html`、`/sw.js`、`/manifest.webmanifest`、`/workbox-*.js` | `no-cache` |
 | `/assets/*`（文件名带哈希） | `public, max-age=31536000, immutable` |
 | `/art/*`（美术包 WebP，约 13 MB；请求带 `?v=` 内容哈希） | `public, max-age=2592000` |
 | 其余静态文件（图标等） | `public, max-age=86400` |
@@ -64,7 +64,7 @@ server {
         try_files $uri =404;
     }
 
-    location ~ ^/(sw\.js|registerSW\.js|workbox-[^/]+\.js|manifest\.webmanifest)$ {
+    location ~ ^/(sw\.js|workbox-[^/]+\.js|manifest\.webmanifest)$ {
         add_header Cache-Control "no-cache";
         try_files $uri =404;
     }

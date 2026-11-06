@@ -8,7 +8,7 @@ it is generated on your machine, git-ignored, and must never be committed or
 hosted publicly. Mechanics live in the committed TypeScript; this file only
 extracts names, numbers and prose.
 
-Usage:  python3 scripts/build_phb.py [--refresh]
+Usage:  python3 scripts/build_phb.py [--refresh] [--commit <40-char upstream commit>]
 """
 import argparse, concurrent.futures, datetime, html, json, os, re, sys, urllib.parse, urllib.request
 

@@ -6,8 +6,9 @@ Player's Handbook 2024 content, built **locally** from the DND5eChm community tr
 The translation is GPL-3.0, but the underlying text is © Wizards of the Coast. So:
 
 - `scripts/build_phb.py` downloads the pages and writes `src/generated/phb.json`.
-  Both the download cache and the generated file are git-ignored. **Never commit them, and never
-  deploy a build that contains them to a public host.**
+  Both the download cache and the generated file are git-ignored. **Never commit them, and keep
+  builds that contain them private** unless you hold an applicable distribution license (the
+  licensed GitHub Pages build, see [docs/github-pages.md](../../docs/github-pages.md)).
 - Everything committed here is code and mechanics (ids, grants, overlays). It contains no PHB prose.
 - Without the generated file the pack is simply absent, and the app runs on the SRD alone.
 
