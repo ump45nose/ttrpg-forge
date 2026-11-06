@@ -3,6 +3,7 @@ import {
   applyOps,
   attackParts,
   canUse,
+  damageParts,
   emptyBuild,
   Engine,
   flatTotal,
@@ -10,6 +11,7 @@ import {
   localize,
   parseCharacter,
   parseRulePack,
+  partsExpr,
   type Build,
   type BuildOp,
   type CasterProgression,
@@ -344,7 +346,9 @@ describe("derive: broken pack formulas", () => {
           grants: [
             { type: "resource", id: "resource:broken", name: "Broken", max: "1 +", recovery: [{ on: "long", amount: "all" }] },
             { type: "action", action: { id: "action:broken", name: "Broken strike", activation: "action", attack: { bonus: "@prof +", kind: "melee" }, damage: [{ dice: "1d6", type: "bludgeoning" }] } },
+            { type: "action", action: { id: "action:broken-damage", name: "Broken damage", activation: "action", damage: [{ dice: "[[3 /]]d6", type: "fire" }, { dice: "1d6 + oops", type: "cold" }] } },
             { type: "dice", on: ["damage"], dice: "[[2 *]]d4", label: "Broken dice" },
+            { type: "dice", on: ["attack"], dice: "1d4 + oops", label: "Not dice" },
             { type: "choice", id: "odd-pick", name: "Pick", count: "max(1,", from: { kind: "entity", entityType: "feat" } },
             { type: "modifier", target: "ac", value: 1 },
           ],
@@ -361,6 +365,26 @@ describe("derive: broken pack formulas", () => {
     expect(sheet.dice.some((d) => d.label === "Broken dice")).toBe(false);
     expect(sheet.ac).toBe(base.ac + 1);
     for (const f of ["1 +", "@prof +", "2 *", "max(1,"]) expect(sheet.warnings.join("\n")).toContain(`formula "${f}"`);
+  });
+  it("dice that don't resolve roll none, with a sheet warning, instead of breaking the roll breakdown", () => {
+    const { sheet } = e.evaluate(applyOps(fighter(), [{ op: "setSpecies", id: "species:odd" }]));
+    const a = sheet.actions.find((x) => x.id.endsWith("#action:broken-damage"))!;
+    expect(a.damage!.map((d) => d.dice)).toEqual(["0", "0"]);
+    expect(damageParts(sheet, a)).toEqual([]);
+    expect(sheet.dice.some((d) => d.label === "Not dice")).toBe(false);
+    const warnings = sheet.warnings.join("\n");
+    for (const w of ['formula "3 /"', 'Invalid dice expression "1d6 + oops"', 'Invalid dice expression "1d4 + oops"']) expect(warnings).toContain(w);
+  });
+});
+
+describe("derive: weapon damage", () => {
+  it("a negative ability modifier comes off the roll and leaves a dice expression", () => {
+    const b = applyOps(fighter(), [{ op: "setAbilities", scores: { str: 6 } }, { op: "addItem", entry: { key: "t/longsword", item: "item:longsword", qty: 1, equipped: true } }]);
+    const { sheet } = engine.evaluate(b);
+    const a = sheet.actions.find((x) => x.id === "weapon:t/longsword")!;
+    expect(a.weapon!.mod).toBe(-1);
+    expect(a.damage![0]!.dice).toBe("1d8-1");
+    expect(partsExpr(damageParts(sheet, a))).toBe("1d8-1");
   });
 });
 

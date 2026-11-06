@@ -1,5 +1,5 @@
 import { collect, type ChoiceInstance, type Collected, type CollectResult, type Issue, type SourceRef } from "../build/collect";
-import { parseDice, formatDice } from "../dice";
+import { DiceError, parseDice, formatDice } from "../dice";
 import { FormulaError, resolveTemplate } from "../formula";
 import type { PackRegistry } from "../pack/registry";
 import {
@@ -532,13 +532,18 @@ export function derive(reg: PackRegistry, build: Build, opts: DeriveOptions = {}
 
   /* actions */
   const actions: ResolvedAction[] = [];
-  const resolveDice = (tpl: string, extra: Record<string, number> = {}) => {
+  /** Dice from pack data, normalised; dice that can't be read roll nothing and are reported, like a broken formula. */
+  const readDice = (expr: () => string): string | undefined => {
     try {
-      return normalizeDice(resolveTemplate(tpl, (p) => (p in extra ? extra[p] : stats.resolve(p)), { onUnknown: () => 0 }));
-    } catch {
-      return tpl;
+      return normalizeDice(expr());
+    } catch (e) {
+      if (!(e instanceof FormulaError || e instanceof DiceError)) throw e;
+      stats.warn(e.message);
+      return undefined;
     }
   };
+  const resolveDice = (tpl: string, extra: Record<string, number> = {}) =>
+    readDice(() => resolveTemplate(tpl, (p) => (p in extra ? extra[p] : stats.resolve(p)), { onUnknown: () => 0 })) ?? "0";
   /** "[[formula]]" inside action text -> its current value (Rage Damage +[[...]]). */
   const resolveText = (text: LocalizedText | undefined): LocalizedText | undefined => {
     const one = (x: string) => (x.includes("[[") ? x.replace(/\[\[(.+?)\]\]/g, (_, f: string) => String(Math.floor(stats.eval(f)))) : x);
@@ -588,12 +593,15 @@ export function derive(reg: PackRegistry, build: Build, opts: DeriveOptions = {}
     const ability = w.kind === "ranged" || ((finesse || monkWeapon) && dex > str) ? "dex" : "str";
     const mod = ability === "dex" ? dex : str;
     const maDie = monkWeapon ? stats.get("martial-arts.die") : 0;
-    const die = (d: string) => (maDie && /^1d\d+$/.test(d) && Number(d.slice(2)) < maDie ? `1d${maDie}` : d);
+    const die = (d: string) => {
+      const x = readDice(() => d) ?? "0";
+      return maDie && /^1d\d+$/.test(x) && Number(x.slice(2)) < maDie ? `1d${maDie}` : x;
+    };
     const proficient = !!(proficiency("weapon", w.category) || proficiency("weapon", it.item));
     const kind = w.kind;
     const bonus = mod + (proficient ? stats.get("prof") : 0) + stats.get(`attack.${kind}`);
     const dmgBonus = mod + stats.get(`damage.${kind}`);
-    const dmg = (die: string) => normalizeDice(`${die}+${dmgBonus}`);
+    const dmg = (die: string) => normalizeDice(die, dmgBonus);
     const mastery = w.mastery && proficiency("mastery", it.item) ? w.mastery : undefined;
     actions.push({
       id: `weapon:${it.key}`,
@@ -744,14 +752,8 @@ export function derive(reg: PackRegistry, build: Build, opts: DeriveOptions = {}
   const dice: DiceBonusView[] = col.grants.flatMap((c): DiceBonusView[] => {
     const g = c.grant;
     if (g.type !== "dice" || (g.when && !stats.eval(g.when))) return [];
-    let resolved: string;
-    try {
-      resolved = resolveTemplate(g.dice, stats.resolve, { onUnknown: () => 0 }).replace(/\s+/g, "");
-    } catch (e) {
-      if (!(e instanceof FormulaError)) throw e;
-      stats.warn(e.message);
-      return [];
-    }
+    const resolved = readDice(() => resolveTemplate(g.dice, stats.resolve, { onUnknown: () => 0 }));
+    if (resolved === undefined) return [];
     return [{ on: g.on, dice: resolved, damageType: g.damageType, kinds: g.kinds, properties: g.properties, once: g.once, label: g.label ?? c.source.name, source: c.source }];
   });
 
@@ -805,18 +807,14 @@ function dedupeBy<T>(list: T[], key: (t: T) => string): T[] {
   return [...seen.values()];
 }
 
-/** "1d8+3+0" -> "1d8+3"; falls back to the input when it is not a dice expression. */
-export function normalizeDice(expr: string): string {
-  try {
-    const terms = parseDice(expr);
-    const dice = terms.filter((t) => t.kind === "dice");
-    const constant = terms.reduce((s, t) => s + (t.kind === "const" ? t.sign * t.value : 0), 0);
-    const out = formatDice(dice);
-    if (!out) return String(constant);
-    return constant ? `${out}${constant > 0 ? "+" : ""}${constant}` : out;
-  } catch {
-    return expr;
-  }
+/** `expr` plus `add` with the constants folded in after the dice: "1d8+3+0" -> "1d8+3". Throws a DiceError when it is not a dice expression. */
+export function normalizeDice(expr: string, add = 0): string {
+  const terms = parseDice(expr);
+  const dice = terms.filter((t) => t.kind === "dice");
+  const constant = terms.reduce((s, t) => s + (t.kind === "const" ? t.sign * t.value : 0), add);
+  const out = formatDice(dice);
+  if (!out) return String(constant);
+  return constant ? `${out}${constant > 0 ? "+" : ""}${constant}` : out;
 }
 
 /** Multiply the dice counts of an expression (cantrip scaling, crits). */
