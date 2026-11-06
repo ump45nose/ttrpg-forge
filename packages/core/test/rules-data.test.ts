@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOps, Engine, parseRulePack, pointBuyCost, type RulePack } from "../src";
+import { applyOps, Engine, parseRulePack, pointBuyCost, type Entity, type RulePack, type SampleCharacter } from "../src";
 import { fixturePack } from "./fixture";
 
 const houseRules = (over: Partial<RulePack>): RulePack => ({ id: "house", version: "1", system: "dnd5e-2024", name: "House", entities: [], ...over });
@@ -117,5 +117,30 @@ describe("start level", () => {
   it("is clamped to the system level cap", () => {
     const e = new Engine([fixturePack, houseRules({ systemConfig: { maxLevel: 8 } })]);
     expect(e.newCharacter("x", { level: 12 }).build.startLevel).toBe(8);
+  });
+
+  it("setLevel follows the system cap past 20, but never goes below 1", () => {
+    const e = new Engine([fixturePack, houseRules({ systemConfig: { maxLevel: 30 } })]);
+    const b = applyOps(e.newCharacter("x").build, [{ op: "setClass", id: "class:fighter" }]);
+    expect(applyOps(b, [{ op: "setLevel", level: 25 }]).levels).toHaveLength(25);
+    expect(applyOps(b, [{ op: "setLevel", level: 0 }]).levels).toHaveLength(1);
+  });
+
+  it("pregens stop at the level cap", () => {
+    const sample = (classId: string, level: number): SampleCharacter => ({
+      id: `sample:${classId}`,
+      name: "Pregen",
+      text: "",
+      level,
+      classId,
+      speciesId: "species:human",
+      backgroundId: "background:soldier",
+      abilities: { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 },
+    });
+    const epic: Entity = { id: "class:epic", type: "class", name: "Epic", hitDie: 10, primaryAbility: ["str"], subclassLevel: 3, starting: [], multiclass: [], levels: { "1": [], "24": [] } };
+    const e = new Engine([fixturePack, houseRules({ systemConfig: { maxLevel: 30 }, entities: [epic] })]);
+    expect(e.fromSample(sample("class:epic", 26), "en").build.levels).toHaveLength(24);
+    const low = new Engine([fixturePack, houseRules({ systemConfig: { maxLevel: 2 } })]);
+    expect(low.fromSample(sample("class:fighter", 12), "en").build.levels).toHaveLength(2);
   });
 });

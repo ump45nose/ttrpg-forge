@@ -56,7 +56,7 @@ export function applyOp(b: Build, o: BuildOp): Build {
     case "setLevel": {
       const first = b.levels[0]?.classId;
       if (!first) return b;
-      const lv = Math.max(1, Math.min(20, o.level));
+      const lv = Math.max(1, o.level);
       const levels = b.levels.slice(0, lv);
       while (levels.length < lv) levels.push({ classId: levels[levels.length - 1]?.classId ?? first });
       return { ...b, levels };

@@ -113,8 +113,8 @@ export class Engine {
       { op: "setSpecies", id: s.speciesId },
       { op: "setBackground", id: s.backgroundId },
       { op: "setClass", id: s.classId },
-      { op: "setLevel", level: s.level },
     ]);
+    b = applyOps(b, [{ op: "setLevel", level: Math.min(s.level, this.levelCap(b)) }]);
     b = autofill(this, b, s.choices ?? {});
     for (const [classId, spells] of Object.entries(s.prepared ?? {})) b = applyOps(b, [{ op: "setPrepared", classId, spells }]);
     return { ...c, build: b, meta: { ...c.meta, notes: localize(s.text, locale) } };
