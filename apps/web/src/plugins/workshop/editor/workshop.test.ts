@@ -1,9 +1,9 @@
-import { applyOps, emptyBuild, Engine, EntitySchema, localize, type ClassEntity, type Entity, type FeatEntity, type RulePack, type Sheet, type SpellEntity, type SubclassEntity } from "@forge/core";
+import { applyOps, emptyBuild, Engine, EntitySchema, localize, type ChoiceGrant, type ClassEntity, type Entity, type FeatEntity, type RulePack, type Sheet, type SpellEntity, type SubclassEntity } from "@forge/core";
 import { srd52 } from "@forge/pack-srd52";
 import { describe, expect, it } from "vitest";
 import { autofill, quickBuild } from "../../../../../../packs/srd-5.2.1/test/autofill";
 import { classToForm, defaultCaster, defaultClassForm, formToClass, formToSubclass, levelsAboveMax, parseTable, reparentTags, slugOf, subclassToForm, tableFormula } from "./classTemplate";
-import { choiceLists, featToForm, formToFeat, formToSpell, spellLists, spellToForm, withChoiceLists } from "./contentTemplates";
+import { abilityIncrease, choiceLists, featToForm, formToFeat, formToSpell, spellLists, spellToForm, withChoiceLists } from "./contentTemplates";
 import { checkEntity, checkUserPack, ignoredKeys } from "./check";
 import { blankEntity, cloneEntity, WORKSHOP_TYPES } from "./factory";
 import { parseKit } from "./templates";
@@ -217,6 +217,13 @@ describe("workshop: content forms", () => {
       expect(back.prereq?.formula, ft.id).toBe(ft.prereq?.formula);
       expect(back.tags).toContain(ft.category);
     }
+  });
+
+  it("keeps an epic boon's ability cap and the increase's own text", () => {
+    const increase: ChoiceGrant = { ...abilityIncrease(["str", "dex"]), text: { en: "Increase one score by 1, to a maximum of 30.", zh: "一项属性值提升 1，至多提升至 30。" }, from: { kind: "ability", abilities: ["str", "dex"], patterns: [[1]], cap: 30 } };
+    const boon: FeatEntity = { id: "feat:boon-of-test", type: "feat", category: "epic-boon", name: { en: "Boon of Test", zh: "测试恩惠" }, grants: [increase] };
+    expect(formToFeat(featToForm(boon, "zh"), boon, "zh").grants).toEqual([increase]);
+    expect(formToFeat({ ...featToForm(boon, "zh"), asi: ["con"] }, boon, "zh").grants).toEqual([{ ...increase, from: { kind: "ability", abilities: ["con"], patterns: [[1]], cap: 30 } }]);
   });
 
   it("blank entities of every Workshop type are valid; presets apply", () => {

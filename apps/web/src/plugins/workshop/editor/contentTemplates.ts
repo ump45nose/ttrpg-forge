@@ -201,7 +201,9 @@ export function featToForm(e: FeatEntity | undefined, locale: "en" | "zh"): Feat
 
 export function formToFeat(f: FeatForm, base: FeatEntity | undefined, locale: "en" | "zh"): FeatEntity {
   const grants: Grant[] = [];
-  if (f.asi.length) grants.push(abilityIncrease(f.asi));
+  // an epic boon's increase goes up to 30, and official ones carry their own text
+  const asi = base?.grants?.find(isFeatAsi);
+  if (f.asi.length) grants.push(asi?.type === "choice" && asi.from.kind === "ability" ? { ...asi, from: { ...asi.from, abilities: f.asi } } : abilityIncrease(f.asi));
   grants.push(...f.grants);
   const prereq = f.prereqLevel > 0 || f.prereqFormula.trim() || f.prereqText.trim() ? { level: f.prereqLevel > 0 ? f.prereqLevel : undefined, formula: f.prereqFormula.trim() || undefined, text: keepL(base?.prereq?.text, locale, f.prereqText) } : undefined;
   return {
