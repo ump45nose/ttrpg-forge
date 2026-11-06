@@ -1,9 +1,9 @@
-import type { Ability, Activation, ChoiceGrant, ChoiceSource, DamagePart, FeatEntity, Grant, LocalizedText, PackRegistry as Registry, RuleEntity, SpellEntity } from "@forge/core";
+import { SPELL_SCHOOLS, type Ability, type Activation, type ChoiceGrant, type ChoiceSource, type DamagePart, type FeatEntity, type Grant, type LocalizedText, type PackRegistry as Registry, type RuleEntity, type SpellEntity } from "@forge/core";
 import { keepL, L, plain } from "./templates";
 
 /* ───────────── spells ───────────── */
 
-export const SCHOOLS = ["abjuration", "conjuration", "divination", "enchantment", "evocation", "illusion", "necromancy", "transmutation"] as const;
+export const SCHOOLS = SPELL_SCHOOLS;
 
 export const CAST_TEXT: Partial<Record<Activation, [string, string]>> = {
   action: ["Action", "动作"],

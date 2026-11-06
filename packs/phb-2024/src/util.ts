@@ -1,4 +1,4 @@
-import { ABILITIES, ABILITY_NAMES, DND5E_2024, type Ability, type Activation, type Grant, type LocalizedText } from "@forge/core";
+import { ABILITIES, ABILITY_NAMES, DND5E_2024, SPELL_SCHOOLS, type Ability, type Activation, type DamageType, type Grant, type LocalizedText, type SpellSchool } from "@forge/core";
 import { SCHOOL_ZH as SRD_SCHOOL_ZH } from "@forge/pack-srd52";
 
 export const slug = (s: string) =>
@@ -19,12 +19,12 @@ export const SKILL_ZH: Record<string, string> = Object.fromEntries(
   Object.entries(DND5E_2024.skills).map(([k, v]) => [typeof v.name === "string" ? v.name : v.name.zh!, k]),
 );
 
-export const DAMAGE_ZH: Record<string, string> = {
+export const DAMAGE_ZH: Record<string, DamageType> = {
   强酸: "acid", 钝击: "bludgeoning", 寒冷: "cold", 火焰: "fire", 力场: "force", 闪电: "lightning", 暗蚀: "necrotic", 黯蚀: "necrotic",
   穿刺: "piercing", 毒素: "poison", 心灵: "psychic", 光耀: "radiant", 挥砍: "slashing", 雷鸣: "thunder",
 };
 
-export const SCHOOL_ZH: Record<string, string> = Object.fromEntries(Object.entries(SRD_SCHOOL_ZH).map(([id, zh]) => [zh, id]));
+export const SCHOOL_ZH: Record<string, SpellSchool> = Object.fromEntries(SPELL_SCHOOLS.map((id) => [SRD_SCHOOL_ZH[id], id]));
 
 /** Class spell list names -> list tags used by spellcasting choices. */
 export const LIST_ZH: Record<string, string> = {

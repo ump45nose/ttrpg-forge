@@ -1,5 +1,5 @@
 import { afterLanding } from "../dice/store";
-import { adjustDamage, hpCurrent } from "@forge/core";
+import { adjustDamage, DAMAGE_TYPES, hpCurrent } from "@forge/core";
 import { useEffect, useState } from "react";
 import { useT } from "../../app/i18n";
 import { Button } from "../../ui/Button";
@@ -12,7 +12,6 @@ import { toast } from "../../ui/Toast";
 import { useNames } from "../common/names";
 import { usePlay } from "./play";
 
-const TYPES = ["slashing", "piercing", "bludgeoning", "fire", "cold", "lightning", "thunder", "acid", "poison", "necrotic", "radiant", "force", "psychic"];
 const QUICK = [1, 5, 10];
 
 type Mode = "damage" | "heal" | "temp";
@@ -118,7 +117,7 @@ export function HpSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (
           <div>
             <div className="mb-1.5 text-xs font-semibold tracking-wide text-ink-3 uppercase">{t("sheet.damageType")}</div>
             <div className="flex flex-wrap gap-1.5">
-              {TYPES.map((d) => {
+              {DAMAGE_TYPES.map((d) => {
                 const rule = adjustDamage(sheet, 2, d).rule;
                 return (
                   <button

@@ -10,7 +10,7 @@ import type { SaveCheck } from "./check";
 import { Field, TagList } from "./fields";
 import type { Kit } from "./templates";
 
-export const DAMAGE_TYPES = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"];
+export { DAMAGE_TYPES } from "@forge/core";
 export const WEAPON_CATEGORIES: readonly WeaponProps["category"][] = ["simple", "martial"];
 export const ARMOR_CATEGORIES: readonly ArmorProps["category"][] = ["light", "medium", "heavy", "shield"];
 

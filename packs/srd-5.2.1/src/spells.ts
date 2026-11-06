@@ -1,4 +1,4 @@
-import type { Activation, Entity, SpellEntity } from "@forge/core";
+import type { Activation, Entity, SpellEntity, SpellSchool } from "@forge/core";
 import { t } from "./helpers";
 
 type Cast = "A" | "BA" | "R" | "1m" | "10m" | "1h";
@@ -11,7 +11,7 @@ const CAST: Record<Cast, [Activation, string, string]> = {
   "1h": ["hour", "1 hour", "1 小时"],
 };
 
-export const SCHOOL_ZH: Record<string, string> = {
+export const SCHOOL_ZH: Record<SpellSchool, string> = {
   abjuration: "防护",
   conjuration: "咒法",
   divination: "预言",
@@ -27,7 +27,7 @@ interface Def {
   en: string;
   zh: string;
   level: number;
-  school: string;
+  school: SpellSchool;
   cast: Cast;
   range: [string, string];
   comp: string;

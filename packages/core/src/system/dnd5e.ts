@@ -141,6 +141,13 @@ export const ABILITY_NAMES: Record<Ability, { en: string; zh: string }> = {
   cha: { en: "Charisma", zh: "魅力" },
 };
 
+/** Weapon damage first: pickers show the types in this order. */
+export const DAMAGE_TYPES = ["slashing", "piercing", "bludgeoning", "fire", "cold", "lightning", "thunder", "acid", "poison", "necrotic", "radiant", "force", "psychic"] as const;
+export type DamageType = (typeof DAMAGE_TYPES)[number];
+
+export const SPELL_SCHOOLS = ["abjuration", "conjuration", "divination", "enchantment", "evocation", "illusion", "necromancy", "transmutation"] as const;
+export type SpellSchool = (typeof SPELL_SCHOOLS)[number];
+
 export const SKILLS_5E: GameSystem["skills"] = {
   acrobatics: { ability: "dex", name: { en: "Acrobatics", zh: "特技" } },
   "animal-handling": { ability: "wis", name: { en: "Animal Handling", zh: "驯兽" } },
