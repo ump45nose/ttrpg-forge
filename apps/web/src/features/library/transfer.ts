@@ -1,19 +1,12 @@
 import { EntitySchema, localize, parseCharacter, parseRulePack, type Character, type Engine, type Entity, type Locale, type ParseResult, type RulePack } from "@forge/core";
 import i18n from "i18next";
 import { ulid } from "ulid";
+import { downloadJson } from "../../app/download";
 import { userEntitiesFor, usePacks } from "../../app/packs";
 import { confirmDialog } from "../../ui/Confirm";
 import { toast } from "../../ui/Toast";
 
-export function downloadJson(data: unknown, filename: string) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename.replace(/[\\/:*?"<>|]/g, "_");
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+export { downloadJson };
 
 async function readJson(file: File): Promise<unknown> {
   return JSON.parse(await file.text());

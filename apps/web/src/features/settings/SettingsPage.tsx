@@ -3,6 +3,7 @@ import { ArrowLeft, Check, ChevronDown, ChevronUp, Download, FileJson, Package, 
 import { motion } from "motion/react";
 import { useRef, type ReactNode } from "react";
 import { useCharacters } from "../../app/characters";
+import { downloadJson } from "../../app/download";
 import { host, useHostRevision } from "../../app/host";
 import { useL, useT } from "../../app/i18n";
 import { BASE_PACKS, LOCAL_PACK_ID, orderedPacks, removePackUndoable, useEngine, usePacks } from "../../app/packs";
@@ -14,7 +15,7 @@ import { Switch } from "../../ui/Field";
 import { JsonFileInput } from "../../ui/JsonFileInput";
 import { Tabs } from "../../ui/Tabs";
 import { Slot } from "../../app/slot";
-import { downloadJson, importPackAsking } from "../library/transfer";
+import { importPackAsking } from "../library/transfer";
 import { DataSection } from "./DataSection";
 import { HouseRulesSection } from "./HouseRulesSection";
 import { ImageApiSection } from "./ImageApiSection";

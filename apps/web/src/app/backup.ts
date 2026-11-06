@@ -1,7 +1,7 @@
 import { parseCharacter, parseRulePack, type Character } from "@forge/core";
-import { downloadJson } from "../features/library/transfer";
 import { useCharacters } from "./characters";
 import { db, type StoredPack, type StoredSound } from "./db";
+import { downloadJson } from "./download";
 import { loadCueSounds } from "./sound";
 import { usePacks } from "./packs";
 import { keepLocalKey, portableSettings, useSettings, type Settings } from "./settings";
@@ -115,15 +115,6 @@ export function feedbackNotes(characters: Character[]): { count: number; markdow
     });
   }
   return { count, markdown: out.join("\n") };
-}
-
-export function downloadText(text: string, filename: string, type = "text/markdown") {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** Whether the browser promised not to evict our data, and how much we use. */
