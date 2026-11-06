@@ -15,7 +15,7 @@ import { usePlay } from "./play";
 import { edge } from "./util";
 
 /** Identifies an extra die across re-renders (upcasting adds parts before it). */
-const key = (p: RollPart, _i?: number) => `${typeof p.label === "string" ? p.label : p.label.en}|${p.damageType ?? ""}`;
+const key = (p: RollPart) => `${typeof p.label === "string" ? p.label : p.label.en}|${p.damageType ?? ""}`;
 
 /** The parts that count, given the switched-off extra dice. */
 export const usedParts = (parts: RollPart[], off: Set<string>) => parts.filter((p) => !p.bonus || !off.has(key(p)));
@@ -25,9 +25,9 @@ export const usedParts = (parts: RollPart[], off: Set<string>) => parts.filter((
  * dice like Bardic Inspiration that the player spends on purpose.
  */
 export function useBonusParts(parts: RollPart[], reset: unknown) {
-  const [off, setOff] = useState<Set<string>>(() => new Set(parts.flatMap((p, i) => (p.once ? [key(p, i)] : []))));
+  const [off, setOff] = useState<Set<string>>(() => new Set(parts.flatMap((p) => (p.once ? [key(p)] : []))));
   useEffect(() => {
-    setOff(new Set(parts.flatMap((p, i) => (p.once ? [key(p, i)] : []))));
+    setOff(new Set(parts.flatMap((p) => (p.once ? [key(p)] : []))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reset]);
   const toggle = (k: string) => setOff((s) => (s.has(k) ? new Set([...s].filter((x) => x !== k)) : new Set([...s, k])));
@@ -139,7 +139,7 @@ interface TestRequest {
   kind: RollKind;
   edge: { advantage: boolean; disadvantage: boolean };
 }
-export const useTest = create<{ req: TestRequest | null; open(r: TestRequest): void; close(): void }>()((set) => ({
+const useTest = create<{ req: TestRequest | null; open(r: TestRequest): void; close(): void }>()((set) => ({
   req: null,
   open: (req) => set({ req }),
   close: () => set({ req: null }),
@@ -147,7 +147,6 @@ export const useTest = create<{ req: TestRequest | null; open(r: TestRequest): v
 
 /** The breakdown of a d20 test, with advantage and an in-app roll for those without dice. */
 export function TestSheet() {
-  const t = useT();
   const { req, close } = useTest();
   const { character } = usePlay();
   // the store outlives the sheet: an open test must not reappear on the next character

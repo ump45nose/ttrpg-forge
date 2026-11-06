@@ -15,7 +15,7 @@ let cache: { rev: number; packs: StoredPack[]; map: Map<string, ArtImage> } | un
 /** A picture stored inline (data URL) or anywhere off-site, used as-is rather than as a pack path. */
 const isInline = (src: string) => /^(data:|blob:|https?:)/.test(src);
 
-export const inlineArt = (src: string): ArtImage => ({ src, w: 0, h: 0 });
+const inlineArt = (src: string): ArtImage => ({ src, w: 0, h: 0 });
 
 /**
  * id -> image. Art packs first (later packs win), then pictures that user content
@@ -53,7 +53,7 @@ export function useArt(id: string | undefined): ArtImage | undefined {
 }
 
 /** First id in the list that has art. */
-export function useFirstArt(ids: (string | undefined)[]): { id: string; img: ArtImage } | undefined {
+function useFirstArt(ids: (string | undefined)[]): { id: string; img: ArtImage } | undefined {
   const map = useArtMap();
   const on = useSettings((s) => s.art);
   const key = ids.join("|");
@@ -69,7 +69,7 @@ export function useFirstArt(ids: (string | undefined)[]): { id: string; img: Art
   }, [map, on, key]);
 }
 
-export function artUrl(img: ArtImage, size: "sm" | "lg" = "lg") {
+function artUrl(img: ArtImage, size: "sm" | "lg" = "lg") {
   if (isInline(img.src)) return img.src;
   return `${import.meta.env.BASE_URL}${img.src}${size === "sm" ? ".sm" : ""}.webp${img.v ? `?v=${img.v}` : ""}`;
 }

@@ -28,7 +28,7 @@ export interface RollRecord extends RollRequest {
 }
 
 /** Tumble length of the result tray. */
-export const TUMBLE_MS = 650;
+const TUMBLE_MS = 650;
 
 interface PhysicalAsk {
   req: RollRequest;
@@ -100,7 +100,7 @@ export function landNow() {
 }
 
 /** Builds the result of a hand-rolled roll: the dice total the player typed, plus the modifiers. */
-export function physicalResult(req: RollRequest, typed: number): RollResult {
+function physicalResult(req: RollRequest, typed: number): RollResult {
   const terms = parseDice(req.expr);
   const dice = terms.filter((t) => t.kind === "dice");
   const d20 = dice.length === 1 && dice[0]!.kind === "dice" && dice[0]!.sides === 20 && dice[0]!.count === 1;
@@ -123,7 +123,7 @@ export function physicalResult(req: RollRequest, typed: number): RollResult {
 }
 
 /** The dice-only part of an expression, for the "roll these yourself" prompt. */
-export function diceOnly(expr: string, req: Pick<RollRequest, "crit" | "advantage" | "disadvantage">): string {
+function diceOnly(expr: string, req: Pick<RollRequest, "crit" | "advantage" | "disadvantage">): string {
   const parts = parseDice(expr)
     .filter((t) => t.kind === "dice")
     .map((t) => (t.kind === "dice" ? `${t.count * (req.crit ? 2 : 1)}d${t.sides}` : ""));

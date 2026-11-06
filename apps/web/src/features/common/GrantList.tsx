@@ -91,7 +91,7 @@ export function GrantList({ grants, className, dense = false }: { grants: Grant[
   );
 }
 
-export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "accent" | "magic" | "warn" }) {
+function Pill({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "accent" | "magic" | "warn" }) {
   const c = {
     neutral: "border-line bg-surface-3/50 text-ink",
     accent: "border-class/30 bg-class/10 text-ink",

@@ -85,7 +85,7 @@ function Tip({ tip, level }: { tip: TipEntry; level: number }) {
   );
 }
 
-export function TermBody({ id, scroll = false, headless = false }: { id: string; scroll?: boolean; headless?: boolean }) {
+function TermBody({ id, scroll = false, headless = false }: { id: string; scroll?: boolean; headless?: boolean }) {
   const t = useT();
   const l = useL();
   const g = useGlossary();

@@ -10,13 +10,6 @@ export async function toBlob(src: Blob | string): Promise<Blob> {
   return typeof src === "string" ? (await fetch(src)).blob() : src;
 }
 
-export async function imageSize(src: Blob | string): Promise<{ w: number; h: number }> {
-  const bmp = await createImageBitmap(await toBlob(src));
-  const size = { w: bmp.width, h: bmp.height };
-  bmp.close();
-  return size;
-}
-
 function draw(bmp: ImageBitmap, crop: CropRect, maxEdge: number): HTMLCanvasElement {
   const scale = Math.min(1, maxEdge / Math.max(crop.width, crop.height));
   const canvas = document.createElement("canvas");

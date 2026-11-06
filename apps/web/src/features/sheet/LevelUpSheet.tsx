@@ -126,7 +126,7 @@ function HpStep({ onSettle }: { onSettle: (hp?: number | "max") => void }) {
 }
 
 /** Rolled a real Hit Die? Tap what it shows. */
-export function RealDie({ die, onPick, value }: { die: number; onPick: (v: number) => void; value?: number }) {
+function RealDie({ die, onPick, value }: { die: number; onPick: (v: number) => void; value?: number }) {
   const t = useT();
   return (
     <div>

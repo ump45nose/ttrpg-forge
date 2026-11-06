@@ -8,7 +8,7 @@ import { Crest } from "./Crest";
 /** `meta.portrait` is either an uploaded image (data URL) or a reference to pack art ("art:portrait:elf"). */
 export const PORTRAIT_ART = ART_REF;
 
-export function defaultPortraitId(speciesId: string | undefined) {
+function defaultPortraitId(speciesId: string | undefined) {
   return speciesId ? `portrait:${speciesId.split(":")[1]}` : undefined;
 }
 

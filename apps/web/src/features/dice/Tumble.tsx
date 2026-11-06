@@ -13,7 +13,7 @@ const SHAPES: Record<number, string> = {
   20: "50,3 92,27 92,73 50,97 8,73 8,27",
 };
 
-export function DieShape({ sides, value, tone, size = 48, dim }: { sides: number; value: number | string; tone?: "crit" | "fumble"; size?: number; dim?: boolean }) {
+function DieShape({ sides, value, tone, size = 48, dim }: { sides: number; value: number | string; tone?: "crit" | "fumble"; size?: number; dim?: boolean }) {
   const points = SHAPES[sides] ?? SHAPES[20]!;
   return (
     <div className={cn("relative shrink-0", dim && "opacity-40")} style={{ width: size, height: size }}>

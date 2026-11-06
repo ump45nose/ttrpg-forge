@@ -49,7 +49,7 @@ export async function importCharacterFile(file: File): Promise<ParseResult<{ cha
   }
 }
 
-export async function importPackFile(file: File): Promise<ParseResult<RulePack>> {
+async function importPackFile(file: File): Promise<ParseResult<RulePack>> {
   try {
     return parseRulePack(await readJson(file));
   } catch (e) {

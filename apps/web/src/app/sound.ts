@@ -84,7 +84,6 @@ const decoded = new Map<string, Promise<AudioBuffer>>();
 export async function playClip(src: string, opts: { force?: boolean } = {}): Promise<void> {
   const a = audio(opts.force);
   if (!a) return;
-  (window as { __forgeSoundLog?: string[] }).__forgeSoundLog?.push(src.slice(0, 48));
   try {
     let buf = decoded.get(src);
     if (!buf) {

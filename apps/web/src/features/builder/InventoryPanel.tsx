@@ -1,7 +1,6 @@
 import { gearIssues, type Currency, type ItemView } from "@forge/core";
 import { AlertTriangle, Backpack, Plus, Shield, Sword, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
 import { ulid } from "ulid";
 import { useT } from "../../app/i18n";
 import { haptic } from "../../app/settings";

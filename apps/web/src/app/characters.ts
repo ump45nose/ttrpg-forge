@@ -13,7 +13,6 @@ export const quotaHint = (e: unknown) => ((e as Error)?.name === "QuotaExceededE
 const persist = (p: Promise<unknown>) => void p.catch((e: Error) => toast({ content: `${i18n.t("app.saveFailed")} ${quotaHint(e)}`.trim(), tone: "bad" }, 8000));
 
 interface CharacterStore {
-  loaded: boolean;
   byId: Record<string, Character>;
   load(): Promise<void>;
   put(c: Character): void;
@@ -24,11 +23,10 @@ interface CharacterStore {
 }
 
 export const useCharacters = create<CharacterStore>()((set, get) => ({
-  loaded: false,
   byId: {},
   async load() {
     const all = await db.characters.toArray();
-    set({ loaded: true, byId: Object.fromEntries(all.map((c) => [c.id, c])) });
+    set({ byId: Object.fromEntries(all.map((c) => [c.id, c])) });
   },
   put(c) {
     set((s) => ({ byId: { ...s.byId, [c.id]: c } }));

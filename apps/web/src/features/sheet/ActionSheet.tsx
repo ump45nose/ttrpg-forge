@@ -361,7 +361,7 @@ function Footer({ action, onClose, closing }: { action: ResolvedAction; onClose:
 }
 
 /** "· 1 Rage · level 2 slot" next to the confirm label. */
-export function CostSummary({ action, slot, ritual }: { action: ResolvedAction; slot?: number; ritual?: boolean }) {
+function CostSummary({ action, slot, ritual }: { action: ResolvedAction; slot?: number; ritual?: boolean }) {
   const t = useT();
   const n = useNames();
   const { sheet } = usePlay();

@@ -1,6 +1,5 @@
 import { ArrowDown, ArrowUp, Pin, Plus, SlidersHorizontal, X } from "lucide-react";
 import { motion } from "motion/react";
-import { useState } from "react";
 import { useCharacters } from "../../app/characters";
 import { useL, useT } from "../../app/i18n";
 import { haptic } from "../../app/settings";

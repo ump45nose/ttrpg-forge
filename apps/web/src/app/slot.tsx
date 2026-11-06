@@ -17,8 +17,3 @@ export function Slot({ name, ...props }: { name: string } & Record<string, any>)
     </>
   );
 }
-
-export const useHasSlot = (name: string, id?: string) => {
-  useHostRevision();
-  return host.slots(name).some((s) => !id || s.id === id);
-};

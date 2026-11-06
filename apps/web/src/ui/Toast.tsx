@@ -17,7 +17,7 @@ interface ToastStore {
 }
 
 let seq = 0;
-export const useToasts = create<ToastStore>()((set, get) => ({
+const useToasts = create<ToastStore>()((set, get) => ({
   toasts: [],
   show(t, ms = 3200) {
     const id = ++seq;

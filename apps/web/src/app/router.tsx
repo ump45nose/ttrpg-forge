@@ -47,7 +47,7 @@ const rootRoute = createRootRoute({ component: Root });
 
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: Library });
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: lazyRouteComponent(() => import("../features/settings/SettingsPage"), "SettingsPage") });
-export const buildRoute = createRoute({
+const buildRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/c/$id/build",
   validateSearch: (s: Record<string, unknown>): { step?: string; focus?: string; from?: "sheet" } => ({
@@ -60,8 +60,8 @@ export const buildRoute = createRoute({
   // the builder is only needed between sessions: keep it out of the table-side bundle
   component: lazyRouteComponent(() => import("../features/builder/BuilderPage"), "BuilderPage"),
 });
-export const pluginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/p/$page", component: PluginPage });
-export const sheetRoute = createRoute({ getParentRoute: () => rootRoute, path: "/c/$id", component: SheetPage });
+const pluginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/p/$page", component: PluginPage });
+const sheetRoute = createRoute({ getParentRoute: () => rootRoute, path: "/c/$id", component: SheetPage });
 
 const routeTree = rootRoute.addChildren([indexRoute, settingsRoute, pluginRoute, buildRoute, sheetRoute]);
 

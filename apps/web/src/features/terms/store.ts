@@ -48,7 +48,7 @@ const openTimers = new Map<number, ReturnType<typeof setTimeout>>();
 const closeTimers = new Map<number, ReturnType<typeof setTimeout>>();
 const lockTimers = new Map<number, ReturnType<typeof setTimeout>>();
 
-export const OPEN_DELAY = 250;
+const OPEN_DELAY = 250;
 export const LOCK_DELAY = 800;
 const CLOSE_DELAY = 220;
 

@@ -63,7 +63,7 @@ export const finishStudio = () => useStudio.setState({ req: null, open: false, p
 export const cropNext = (imageId: string) => useStudio.setState({ pending: imageId });
 
 /** The style the art pack was painted in (tools/art/prompts.json), so player pictures sit well beside it. */
-export const CLASSIC_STYLE =
+const CLASSIC_STYLE =
   "Classic Dungeons & Dragons sourcebook illustration. Traditional fantasy oil painting, heroic realism, painterly visible brushwork, rich warm earth tones with dramatic chiaroscuro lighting, detailed believable armor, clothing and gear, grounded medieval fantasy, epic but serious mood. No text, no letters, no watermark, no border, no frame.";
 
 export function composePrompt(subject: string, opts: { style: boolean; framing?: string; refs: number }): string {

@@ -8,7 +8,7 @@ import { termHover, useTerms } from "./store";
 /** Nesting depth: 0 in page content, n+1 inside tooltip n. */
 export const TermDepth = createContext(0);
 
-export const useFinePointer = () => useMediaQuery("(hover: hover) and (pointer: fine)");
+const useFinePointer = () => useMediaQuery("(hover: hover) and (pointer: fine)");
 
 const TONE: Record<string, string> = {
   condition: "text-warn decoration-warn/50",

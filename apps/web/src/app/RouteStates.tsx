@@ -7,7 +7,7 @@ import { useT } from "./i18n";
 const RELOADED = "forge.chunkReload";
 
 /** A tab left open across a deploy asks for code chunks that no longer exist: loading the new version fixes it. */
-export const isStaleChunk = (e: unknown) => /dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError/i.test(String((e as Error)?.message ?? e));
+const isStaleChunk = (e: unknown) => /dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError/i.test(String((e as Error)?.message ?? e));
 
 /** Reload once per session for a stale chunk; false when that was already tried. */
 export function reloadForStaleChunk(): boolean {

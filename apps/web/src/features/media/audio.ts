@@ -4,7 +4,7 @@
  * iOS included; about 44 KB per second).
  */
 export const MAX_CLIP_SECONDS = 6;
-export const CLIP_RATE = 22050;
+const CLIP_RATE = 22050;
 
 /** 16-bit PCM mono WAV. */
 export function encodeWav(samples: Float32Array, rate: number): Uint8Array {

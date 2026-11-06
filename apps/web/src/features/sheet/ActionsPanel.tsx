@@ -155,7 +155,7 @@ function BasicChip({ action, onOpen }: { action: ResolvedAction; onOpen: () => v
 }
 
 /** One ability: name, the numbers you need at the table, and its costs. */
-export function ActionCard({ action, onOpen }: { action: ResolvedAction; onOpen: () => void }) {
+function ActionCard({ action, onOpen }: { action: ResolvedAction; onOpen: () => void }) {
   const t = useT();
   const n = useNames();
   const { sheet, state } = usePlay();
@@ -204,7 +204,7 @@ export function ActionCard({ action, onOpen }: { action: ResolvedAction; onOpen:
 }
 
 /** Resource costs with uses left, e.g. "Rage 2/3". */
-export function Costs({ action }: { action: ResolvedAction }) {
+function Costs({ action }: { action: ResolvedAction }) {
   const n = useNames();
   const { sheet, state } = usePlay();
   const res = action.costs.filter((c): c is { resource: string; amount?: number } => "resource" in c);

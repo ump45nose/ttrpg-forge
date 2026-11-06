@@ -48,7 +48,7 @@ export function DiceDock() {
   );
 }
 
-export function RollFace({ rec, size = "lg", pop }: { rec: RollRecord; size?: "sm" | "lg"; pop?: boolean }) {
+function RollFace({ rec, size = "lg", pop }: { rec: RollRecord; size?: "sm" | "lg"; pop?: boolean }) {
   const t = useT();
   const r = rec.result;
   return (
