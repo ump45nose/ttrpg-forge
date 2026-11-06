@@ -5,7 +5,7 @@
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = new URL("../../", import.meta.url);
 const files = process.argv.slice(2);
@@ -16,19 +16,16 @@ if (!files.length) {
 
 const require = createRequire(new URL("apps/web/package.json", root));
 const { createServer } = await import(pathToFileURL(require.resolve("vite")).href);
-const server = await createServer({ root: new URL(".", root).pathname, configFile: false, logLevel: "silent", server: { middlewareMode: true, hmr: false, watch: null }, appType: "custom", optimizeDeps: { noDiscovery: true } });
+const server = await createServer({ root: fileURLToPath(root), configFile: false, logLevel: "silent", server: { middlewareMode: true, hmr: false, watch: null }, appType: "custom", optimizeDeps: { noDiscovery: true } });
 
 let failed = false;
 try {
   const core = await server.ssrLoadModule("/packages/core/src/index.ts");
   const { srd52 } = await server.ssrLoadModule("/packs/srd-5.2.1/src/index.ts");
   const base = [srd52];
-  try {
-    const phb = await (await server.ssrLoadModule("/packs/phb-2024/src/index.ts")).loadPhb2024();
-    if (phb) base.push(phb);
-  } catch {
-    // no licensed PHB data on this machine: check against the SRD only
-  }
+  // undefined when this machine has no generated PHB data: check against the SRD only
+  const phb = await (await server.ssrLoadModule("/packs/phb-2024/src/index.ts")).loadPhb2024();
+  if (phb) base.push(phb);
   console.log(`base packs: ${base.map((p) => p.id).join(", ")}\n`);
 
   const cwd = process.env.INIT_CWD ?? process.cwd();
