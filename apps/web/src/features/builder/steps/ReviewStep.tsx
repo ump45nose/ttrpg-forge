@@ -78,7 +78,7 @@ function FeatureSummary() {
       <h3 className="mb-3 text-[11px] font-semibold tracking-[0.14em] text-ink-3 uppercase">{t("builder.features")}</h3>
       <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         {sheet.features.map((f) => (
-          <li key={f.id} className="truncate text-sm text-ink-2">
+          <li key={`${f.source.path}/${f.id}`} className="truncate text-sm text-ink-2">
             <span className="text-ink">{n.l(f.name)}</span> <span className="text-xs text-ink-3">· {n.l(f.source.name)}</span>
           </li>
         ))}

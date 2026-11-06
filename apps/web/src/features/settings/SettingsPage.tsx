@@ -163,7 +163,8 @@ export function SettingsPage() {
                     <Button variant="ghost" size="icon-sm" onClick={() => downloadJson(p.pack, `${p.id}.json`)} aria-label={t("common.export")}>
                       <Download size={15} />
                     </Button>
-                    <Switch checked={p.enabled} onChange={(v) => void packs.save({ ...p, enabled: v })} label="" ariaLabel={t("homebrew.enabledFor", { name: l(p.pack.name) })} />
+                    {/* local homebrew stays on: its switch only shows to turn it back on */}
+                    {(!isLocal || !p.enabled) && <Switch checked={p.enabled} onChange={(v) => void packs.save({ ...p, enabled: v })} label="" ariaLabel={t("homebrew.enabledFor", { name: l(p.pack.name) })} />}
                     {!isLocal && (
                       <Button variant="ghost" size="icon-sm" onClick={() => void removePackUndoable(p, l(p.pack.name))} aria-label={t("common.delete")}>
                         <Trash2 size={15} />
