@@ -2,7 +2,7 @@ import { applyOps, emptyBuild, Engine, EntitySchema, localize, type ClassEntity,
 import { srd52 } from "@forge/pack-srd52";
 import { describe, expect, it } from "vitest";
 import { autofill, quickBuild } from "../../../../../../packs/srd-5.2.1/test/autofill";
-import { classToForm, defaultCaster, defaultClassForm, formToClass, formToSubclass, parseTable, reparentTags, slugOf, subclassToForm, tableFormula } from "./classTemplate";
+import { classToForm, defaultCaster, defaultClassForm, formToClass, formToSubclass, levelsAboveMax, parseTable, reparentTags, slugOf, subclassToForm, tableFormula } from "./classTemplate";
 import { featToForm, formToFeat, formToSpell, spellToForm } from "./contentTemplates";
 import { blankEntity, cloneEntity, WORKSHOP_TYPES } from "./factory";
 import { parseKit } from "./templates";
@@ -108,6 +108,21 @@ describe("workshop: class form", () => {
     // the subclass's AC bonus applies
     const plain = new Engine([srd52, local([cls, { ...sub, levels: {} }])]).evaluate(b).sheet;
     expect(s.ac).toBe(plain.ac + 1);
+  });
+
+  it("a lowered max level saves only the levels the editor still shows, and says what it leaves out", () => {
+    const fighter = base.reg.getOf("class", "class:fighter")!;
+    const f = { ...classToForm(fighter, "zh"), maxLevel: 4 };
+    expect(levelsAboveMax(f)).toEqual([5]);
+    const capped = formToClass(f, fighter, "zh");
+    expect(Math.max(...Object.keys(capped.levels).map(Number))).toBe(4);
+    expect(classToForm(capped, "zh").maxLevel).toBe(4);
+    expect(levelsAboveMax({ ...f, maxLevel: 20 })).toEqual([]);
+  });
+
+  it("a new class's ASI choices use the SRD's choice ids", () => {
+    expect(defaultClassForm().asi.map((a) => a.id)).toEqual(["feat", "feat-8", "feat-12", "feat-16", "feat-19"]);
+    expect(formToClass(defaultClassForm()).levels["8"]!.some((g) => g.type === "choice" && g.id === "feat-8")).toBe(true);
   });
 
   it("moving a subclass to another class tags it for that class only, through later edits", () => {

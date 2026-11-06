@@ -1,12 +1,12 @@
 import { ABILITIES, type CasterProgression, type ClassEntity, type Entity, type FeatEntity, type Formula, type RuleEntity, type SpellEntity, type SubclassEntity } from "@forge/core";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useT } from "../../../app/i18n";
 import { useNames } from "../../../features/common/names";
 import { Button } from "../../../ui/Button";
 import { Input, Textarea } from "../../../ui/Field";
 import { Tabs } from "../../../ui/Tabs";
-import { classToForm, DEFAULT_ASI, defaultCaster, formToClass, formToSubclass, generatedSpellChoices, parseTable, PRESET_TABLES, reparentTags, slugOf, subclassToForm, tableFormula, type CasterForm, type ClassForm, type SubclassForm } from "./classTemplate";
+import { asiAt, classToForm, DEFAULT_ASI, defaultCaster, formToClass, formToSubclass, generatedSpellChoices, levelsAboveMax, parseTable, PRESET_TABLES, reparentTags, slugOf, subclassToForm, tableFormula, type CasterForm, type ClassForm, type SubclassForm } from "./classTemplate";
 import { CAST_TEXT, FEAT_CATEGORIES, featToForm, formToFeat, formToRule, formToSpell, ruleToForm, SCHOOLS, spellLists, spellToForm, TERM_CATEGORIES, type FeatForm, type RuleForm, type SpellForm } from "./contentTemplates";
 import { Field, MultiPick, Select, toFormula } from "./fields";
 import { LevelsEditor } from "./LevelsEditor";
@@ -39,6 +39,7 @@ export function ClassFormView({ e, locale, onChange }: Props<ClassEntity>) {
   const [f, set] = useForm<ClassForm>(() => classToForm(e, locale), (x) => formToClass(x, e, locale), onChange);
   const slug = slugOf(f.id);
   const isTool = (id: string) => n.engine.reg.getOf("item", id)?.itemType === "tool";
+  const dropped = levelsAboveMax(f);
 
   // what the form adds on its own, shown on the level timeline
   const generated = useMemo(() => {
@@ -77,16 +78,21 @@ export function ClassFormView({ e, locale, onChange }: Props<ClassEntity>) {
             <MultiPick
               options={Array.from({ length: 19 }, (_, i) => i + 2).map((l) => ({ id: String(l), label: String(l) }))}
               value={f.asi.map((a) => String(a.level))}
-              onChange={(ls) => set({ asi: ls.map(Number).sort((a, b) => a - b).map((level) => f.asi.find((a) => a.level === level) ?? { level, id: level === 4 ? "feat" : `feat-${level}` }) })}
+              onChange={(ls) => set({ asi: ls.map(Number).sort((a, b) => a - b).map((level) => f.asi.find((a) => a.level === level) ?? asiAt(level)) })}
             />
             {!f.asi.length && (
-              <button type="button" className="mt-1 text-xs text-accent" onClick={() => set({ asi: DEFAULT_ASI.map((level) => ({ level, id: level === 4 ? "feat" : `feat-${level}` })) })}>
+              <button type="button" className="mt-1 text-xs text-accent" onClick={() => set({ asi: DEFAULT_ASI.map(asiAt) })}>
                 {t("workshop.asiDefault")}
               </button>
             )}
           </Field>
           <Field label={t("workshop.maxLevel")} hint={t("workshop.maxLevelHint")}>
             <Input type="number" inputMode="numeric" min={1} max={20} value={f.maxLevel} onChange={(ev) => set({ maxLevel: Math.min(20, Math.max(1, Number(ev.target.value) || 1)) })} />
+            {dropped.length > 0 && (
+              <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-xs text-warn">
+                <TriangleAlert size={13} className="shrink-0" /> {t("workshop.maxLevelDrops", { levels: dropped.join(", ") })}
+              </p>
+            )}
           </Field>
         </div>
       )}

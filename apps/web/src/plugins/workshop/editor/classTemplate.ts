@@ -89,6 +89,8 @@ export interface ClassForm extends KitForm {
 }
 
 export const DEFAULT_ASI = [4, 8, 12, 16, 19];
+/** An ASI / feat choice at a class level, with the SRD's choice ids ("feat" at 4, "feat-8"...). */
+export const asiAt = (level: number): AsiAt => ({ level, id: level === 4 ? "feat" : `feat-${level}` });
 const GEN_PREFIX = "ws-";
 
 const isSubclassChoice = (g: Grant) => g.type === "choice" && g.id === "subclass" && g.from.kind === "entity" && g.from.entityType === "subclass";
@@ -117,7 +119,7 @@ export function defaultClassForm(id = newLocalId("class")): ClassForm {
     startingExtra: [],
     multiclass: [],
     caster: null,
-    asi: DEFAULT_ASI.map((level) => ({ level, id: "feat" })),
+    asi: DEFAULT_ASI.map(asiAt),
     levels: {},
     tags: [],
   };
@@ -138,6 +140,10 @@ export function defaultCaster(slug: string, progression: CasterProgression = "fu
 }
 
 /* ───────────── class ───────────── */
+
+/** Levels above the max level that still hold features or spellcasting: the class is saved only up to its max level. */
+export const levelsAboveMax = (f: ClassForm) =>
+  [...new Set([...Object.keys(f.levels).map(Number).filter((l) => f.levels[String(l)]!.length), ...(f.caster ? [f.caster.level] : [])])].filter((l) => l > f.maxLevel).sort((a, b) => a - b);
 
 export function classToForm(e: ClassEntity, locale: "en" | "zh"): ClassForm {
   const f: ClassForm = {
@@ -220,9 +226,8 @@ export function formToClass(f: ClassForm, base?: ClassEntity, locale: "en" | "zh
   starting.push(...f.startingExtra);
 
   const gen = f.caster?.auto ? generatedSpellChoices(slug, f.caster) : {};
-  const top = Math.max(f.maxLevel, ...Object.keys(f.levels).map(Number));
   const levels: Record<string, Grant[]> = {};
-  for (let lvl = 1; lvl <= top; lvl++) {
+  for (let lvl = 1; lvl <= f.maxLevel; lvl++) {
     const out: Grant[] = [];
     if (f.caster && f.caster.level === lvl) {
       const sc: SpellcastingGrant = { type: "spellcasting", classId: f.id, ability: f.caster.ability, progression: f.caster.progression, list: f.caster.list || slug, mode: f.caster.mode };

@@ -238,7 +238,7 @@ export const zh: Messages = {
     // class
     classTab: { basics: "基本", gear: "熟练与装备", magic: "施法", levels: "等级特性" },
     accent: "主题色", subclassLevel: "获得子职", asiLevels: "属性值提升等级", asiHint: "这些等级可选属性提升或专长", asiDefault: "使用默认（4/8/12/16/19）",
-    maxLevel: "内容最高等级", maxLevelHint: "车卡可升到的等级", skillChoice: "技能熟练", chooseN: "选择数量", offerKit: "提供起始装备选项", startingExtra: "其他起始机制",
+    maxLevel: "内容最高等级", maxLevelHint: "车卡可升到的等级", maxLevelDrops: "第 {{levels}} 级的内容超出这个等级，不会保存。", skillChoice: "技能熟练", chooseN: "选择数量", offerKit: "提供起始装备选项", startingExtra: "其他起始机制",
     caster: "施法类型", prog: { none: "不施法", full: "全施法者", half: "半施法者", third: "三分之一施法者", pact: "契约魔法" },
     castAbility: "施法属性", castFrom: "开始施法", castMode: "备法方式",
     mode: { prepared: "准备", known: "已知", spellbook: "法术书" },

@@ -234,7 +234,7 @@ export const en = {
     formulaHelp: "Formulas can use:",
     classTab: { basics: "Basics", gear: "Proficiency & gear", magic: "Spellcasting", levels: "Features" },
     accent: "Accent", subclassLevel: "Subclass at", asiLevels: "Ability Score Improvement levels", asiHint: "ASI or feat at these levels", asiDefault: "Use defaults (4/8/12/16/19)",
-    maxLevel: "Content up to level", maxLevelHint: "The builder's level cap", skillChoice: "Skill proficiencies", chooseN: "Choose", offerKit: "Offer a starting kit", startingExtra: "Other starting mechanics",
+    maxLevel: "Content up to level", maxLevelHint: "The builder's level cap", maxLevelDrops: "Content at level {{levels}} is above this and won't be saved.", skillChoice: "Skill proficiencies", chooseN: "Choose", offerKit: "Offer a starting kit", startingExtra: "Other starting mechanics",
     caster: "Spellcasting", prog: { none: "None", full: "Full caster", half: "Half caster", third: "Third caster", pact: "Pact magic" },
     castAbility: "Ability", castFrom: "Casting from", castMode: "Spells",
     mode: { prepared: "Prepared", known: "Known", spellbook: "Spellbook" },
