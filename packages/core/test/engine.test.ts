@@ -300,6 +300,14 @@ describe("pack schema", () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors[0]).toMatch(/entities\.0/);
   });
+  it("matches the TypeScript types: grant matchers name a grant type, choices may offer rules", () => {
+    const pack = (over: object) => parseRulePack({ id: "x", version: "1", system: "dnd5e-2024", name: "x", entities: [], ...over });
+    expect(pack({ patches: [{ target: "class:fighter", grants: { remove: [{ type: "feature", id: "second-wind" }] } }] }).ok).toBe(true);
+    const typo = pack({ patches: [{ target: "class:fighter", grants: { remove: [{ type: "features", id: "second-wind" }] } }] });
+    expect(!typo.ok && typo.errors[0]).toMatch(/^patches\.0\.grants\.remove\.0\.type/);
+    const lore = { id: "feat:lore", type: "feat", name: "Lore", category: "general", grants: [{ type: "choice", id: "topic", name: "Topic", count: 1, from: { kind: "entity", entityType: "rule" } }] };
+    expect(pack({ entities: [lore] }).ok).toBe(true);
+  });
   it("later packs override entities by id (homebrew)", () => {
     const brew = { ...fixturePack, id: "brew", entities: [{ ...fixturePack.entities.find((e) => e.id === "feat:alert")!, grants: [{ type: "modifier" as const, target: "initiative", value: 5 }] }] };
     const e = new Engine([fixturePack, brew]);

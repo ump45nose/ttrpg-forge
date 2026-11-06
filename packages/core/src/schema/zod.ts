@@ -67,7 +67,7 @@ export const GrantSchema: z.ZodType<Grant> = z.lazy(() =>
       from: z.discriminatedUnion("kind", [
         z.object({
           kind: z.literal("entity"),
-          entityType: z.enum(["class", "subclass", "species", "background", "feat", "spell", "item", "condition", "effect"]),
+          entityType: z.enum(["class", "subclass", "species", "background", "feat", "spell", "item", "condition", "effect", "rule"]),
           ids: z.array(z.string()).optional(),
           tags: z.array(z.string()).optional(),
           anyTags: z.array(z.string()).optional(),
@@ -106,7 +106,7 @@ export const GrantSchema: z.ZodType<Grant> = z.lazy(() =>
       label: text.optional(),
     }),
   ]),
-) as z.ZodType<Grant>;
+);
 
 const grants = z.array(GrantSchema);
 const levels = z.record(z.string(), grants);
@@ -179,7 +179,8 @@ export const EntitySchema = z.discriminatedUnion("type", [
   z.object({ ...entityBase, type: z.literal("rule"), category: z.string().optional() }),
 ]);
 
-const grantMatcher = z.object({ type: z.string().optional(), id: z.string().optional(), key: z.string().optional(), target: z.string().optional() });
+export const GRANT_TYPES = ["dice", "modifier", "proficiency", "resource", "action", "feature", "choice", "grant", "spellcasting", "spell", "item", "tag"] as const;
+const grantMatcher = z.object({ type: z.enum(GRANT_TYPES).optional(), id: z.string().optional(), key: z.string().optional(), target: z.string().optional() });
 const grantEdits = z.object({ add: grants.optional(), remove: z.array(grantMatcher).optional() });
 const entityPatch = z.object({
   target: z.string().min(1),
