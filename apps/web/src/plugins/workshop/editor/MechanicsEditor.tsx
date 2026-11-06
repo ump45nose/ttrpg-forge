@@ -1,7 +1,7 @@
 import { ABILITIES, GrantSchema, LANGUAGES_5E, type Ability, type ActionGrant, type Activation, type ChoiceGrant, type Grant, type ModifierGrant, type ProficiencyGrant, type ResourceGrant, type SpellGrant } from "@forge/core";
 import { ChevronDown, Code2, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useT } from "../../../app/i18n";
 import { EntitySearch } from "../../../features/common/EntitySearch";
 import { useNames } from "../../../features/common/names";
@@ -9,11 +9,12 @@ import { Button } from "../../../ui/Button";
 import { cn } from "../../../ui/cn";
 import { Input } from "../../../ui/Field";
 import { Tabs } from "../../../ui/Tabs";
-import { spellLists } from "./contentTemplates";
+import { choiceLists, spellLists, withChoiceLists } from "./contentTemplates";
 import { Field, LocalizedInput, MultiPick, Select, TagList, toFormula } from "./fields";
 import { JsonEditor } from "./JsonEditor";
 import { SoundField } from "../../../features/media/SoundField";
-import { L } from "./templates";
+import { EntityTags } from "./shared";
+import { L, localId } from "./templates";
 
 /**
  * Edits a list of grants: the building blocks of every rule (bonuses, proficiencies,
@@ -62,10 +63,19 @@ export interface MechanicsContext {
   spellList?: string;
 }
 
+/** Stable keys for rows edited in place: with index keys a removed row's open state and JSON draft would pass to the next row. */
+function useRowKeys(n: number) {
+  const keys = useRef<string[]>([]).current;
+  while (keys.length < n) keys.push(localId("row"));
+  keys.length = n;
+  return keys;
+}
+
 export function MechanicsEditor({ grants, onChange, ctx = {}, emptyHint }: { grants: Grant[]; onChange: (g: Grant[]) => void; ctx?: MechanicsContext; emptyHint?: ReactNode }) {
   const t = useT();
   const [adding, setAdding] = useState(false);
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const keys = useRowKeys(grants.length);
   const resources = grants.flatMap((g) => (g.type === "resource" ? [g] : []));
   const set = (i: number, g: Grant) => onChange(grants.map((x, j) => (j === i ? g : x)));
 
@@ -74,13 +84,13 @@ export function MechanicsEditor({ grants, onChange, ctx = {}, emptyHint }: { gra
       {!grants.length && emptyHint && <p className="text-xs text-ink-3">{emptyHint}</p>}
       {grants.map((g, i) => (
         <GrantRow
-          key={i}
+          key={keys[i]}
           g={g}
-          open={open === i}
-          onToggle={() => setOpen(open === i ? null : i)}
+          open={open === keys[i]}
+          onToggle={() => setOpen(open === keys[i] ? null : keys[i]!)}
           onChange={(x) => set(i, x)}
           onRemove={() => {
-            setOpen(null);
+            keys.splice(i, 1);
             onChange(grants.filter((_, j) => j !== i));
           }}
           resources={resources}
@@ -96,8 +106,10 @@ export function MechanicsEditor({ grants, onChange, ctx = {}, emptyHint }: { gra
                   key={tpl}
                   type="button"
                   onClick={() => {
+                    const key = localId("row");
+                    keys.push(key);
                     onChange([...grants, fromTemplate(tpl, ctx)]);
-                    setOpen(grants.length);
+                    setOpen(key);
                     setAdding(false);
                   }}
                   className="h-8 rounded-lg border border-line bg-surface px-2.5 text-xs text-ink-2 hover:border-accent hover:text-ink"
@@ -218,7 +230,7 @@ export function useGrantSummary() {
       case "item":
         return `${n.entity(g.item, true)}${g.qty && g.qty > 1 ? ` ×${g.qty}` : ""}`;
       case "spellcasting":
-        return `${n.ability(g.ability)} · ${g.progression}`;
+        return `${n.ability(g.ability)} · ${t(`workshop.prog.${g.progression}`)}`;
       case "dice":
         return `${g.on.map((r) => t(`roll.on.${r}`)).join(" / ")} +${g.dice.replace(/^\+/, "")}${g.label ? ` · ${n.l(g.label, { mono: true })}` : ""}`;
     }
@@ -308,10 +320,22 @@ function useProfKeys(kind: ProficiencyGrant["kind"]): { id: string; label: strin
   return "search";
 }
 
+const PROF_KINDS = ["skill", "save", "armor", "weapon", "tool", "language", "mastery"] as const;
+
+/** Item keys picked by search: tools, or weapons with a mastery property. */
+const useItemKeyFilter = (kind: ProficiencyGrant["kind"]) => {
+  const n = useNames();
+  return (id: string) => {
+    const item = n.engine.reg.getOf("item", id);
+    return kind === "mastery" ? !!item?.weapon?.mastery : item?.itemType === "tool";
+  };
+};
+
 function ProficiencyForm({ g, onChange }: { g: ProficiencyGrant; onChange: (g: Grant) => void }) {
   const t = useT();
   const n = useNames();
   const keys = useProfKeys(g.kind);
+  const itemFilter = useItemKeyFilter(g.kind);
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
@@ -319,7 +343,7 @@ function ProficiencyForm({ g, onChange }: { g: ProficiencyGrant; onChange: (g: G
           <Select
             value={g.kind}
             onChange={(kind) => onChange({ ...g, kind, key: kind === "save" ? "str" : kind === "armor" ? "light" : kind === "weapon" ? "simple" : kind === "skill" ? "athletics" : kind === "language" ? "common" : "" })}
-            options={(["skill", "save", "armor", "weapon", "tool", "language"] as const).map((k) => ({ id: k, label: n.profKind(k) }))}
+            options={PROF_KINDS.map((k) => ({ id: k, label: n.profKind(k) }))}
           />
         </Field>
         <Field label={t("prof.proficient")}>
@@ -331,7 +355,7 @@ function ProficiencyForm({ g, onChange }: { g: ProficiencyGrant; onChange: (g: G
       ) : (
         <>
           {g.key && <TagList items={[{ id: g.key, label: n.entity(g.key) }]} onRemove={() => onChange({ ...g, key: "" })} />}
-          <EntitySearch type="item" filter={(id) => n.engine.reg.getOf("item", id)?.itemType === "tool" || g.kind === "weapon"} onPick={(key) => onChange({ ...g, key })} />
+          <EntitySearch type="item" filter={itemFilter} onPick={(key) => onChange({ ...g, key })} />
         </>
       )}
     </div>
@@ -384,7 +408,15 @@ export function ActionForm({ g, onChange, resources, bare = false }: { g: Action
   const a = g.action;
   const set = (p: Partial<typeof a>) => onChange({ ...g, action: { ...a, ...p } });
   const cost = a.cost?.find((c) => "resource" in c) as { resource: string; amount?: string | number } | undefined;
+  // only the resource cost is edited here: slot or action-economy costs stay
+  const setCost = (resource: string) => {
+    const list = a.cost ?? [];
+    const next = !resource ? list.filter((c) => c !== cost) : cost ? list.map((c) => (c === cost ? { ...cost, resource } : c)) : [{ resource }, ...list];
+    set({ cost: next.length ? next : undefined });
+  };
   const dmg = a.damage?.[0];
+  // the type can be picked before the dice; it applies once there are dice
+  const [dmgType, setDmgType] = useState("force");
   return (
     <div className="space-y-3">
       <div className={bare ? "" : "grid grid-cols-[minmax(0,1fr)_auto] gap-2"}>
@@ -404,7 +436,7 @@ export function ActionForm({ g, onChange, resources, bare = false }: { g: Action
         <Field label={t("workshop.cost")}>
           <Select
             value={cost?.resource ?? ""}
-            onChange={(resource) => set({ cost: resource ? [{ resource }] : undefined })}
+            onChange={setCost}
             options={[{ id: "", label: t("workshop.noCost") }, ...resources.map((r) => ({ id: r.id, label: n.l(r.name, { mono: true }) })), ...(cost && !resources.some((r) => r.id === cost.resource) ? [{ id: cost.resource, label: cost.resource }] : [])]}
           />
         </Field>
@@ -414,10 +446,10 @@ export function ActionForm({ g, onChange, resources, bare = false }: { g: Action
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Field label={t("homebrew.damage")} hint={t("common.optional")}>
-          <Input value={dmg?.dice ?? ""} placeholder="2d6 + @ability.str.mod" onChange={(e) => set({ damage: e.target.value ? [{ dice: e.target.value, type: dmg?.type ?? "force" }, ...(a.damage?.slice(1) ?? [])] : undefined })} />
+          <Input value={dmg?.dice ?? ""} placeholder="2d6 + @ability.str.mod" onChange={(e) => set({ damage: e.target.value ? [{ dice: e.target.value, type: dmg?.type ?? dmgType }, ...(a.damage?.slice(1) ?? [])] : undefined })} />
         </Field>
         <Field label={t("homebrew.damageType")}>
-          <Select value={dmg?.type ?? "force"} onChange={(type) => dmg && set({ damage: [{ ...dmg, type }, ...(a.damage?.slice(1) ?? [])] })} options={[...DAMAGE, "weapon"].map((d) => ({ id: d, label: n.damage(d) }))} />
+          <Select value={dmg?.type ?? dmgType} onChange={(type) => (dmg ? set({ damage: [{ ...dmg, type }, ...(a.damage?.slice(1) ?? [])] }) : setDmgType(type))} options={[...DAMAGE, "weapon"].map((d) => ({ id: d, label: n.damage(d) }))} />
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -506,6 +538,8 @@ function ChoiceForm({ g, onChange }: { g: ChoiceGrant; onChange: (g: Grant) => v
   const from = g.from;
   const setFrom = (p: Partial<typeof from>) => onChange({ ...g, from: { ...from, ...p } as ChoiceGrant["from"] });
   const lists = useMemo(() => spellLists(n.engine.reg), [n.engine]);
+  const isList = (tag: string) => lists.some((l) => l.id === tag);
+  const masteryWeapon = useItemKeyFilter("mastery");
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
@@ -518,10 +552,15 @@ function ChoiceForm({ g, onChange }: { g: ChoiceGrant; onChange: (g: Grant) => v
       </div>
       {from.kind === "proficiency" && (
         <>
-          <Select value={from.profKind} onChange={(profKind) => setFrom({ profKind, keys: "any" })} options={(["skill", "tool", "language", "weapon", "armor", "save"] as const).map((k) => ({ id: k, label: n.profKind(k) }))} />
+          <Select value={from.profKind} onChange={(profKind) => setFrom({ profKind, keys: "any" })} options={(["skill", "tool", "language", "weapon", "armor", "save", "mastery"] as const).map((k) => ({ id: k, label: n.profKind(k) }))} />
           {from.profKind === "skill" && (
             <Field label={t("workshop.fromList")} hint={t("workshop.emptyAny")}>
               <MultiPick options={Object.keys(n.engine.reg.system.skills).map((k) => ({ id: k, label: n.prof("skill", k) }))} value={from.keys === "any" ? [] : from.keys} onChange={(keys) => setFrom({ keys: keys.length ? keys : "any" })} />
+            </Field>
+          )}
+          {from.profKind === "mastery" && (
+            <Field label={t("workshop.fromList")} hint={t("workshop.emptyAny")}>
+              <EntityTags ids={from.keys === "any" ? [] : from.keys} type="item" filter={masteryWeapon} onChange={(keys) => setFrom({ keys: keys.length ? keys : "any" })} />
             </Field>
           )}
           <MultiPick options={[{ id: "expertise", label: t("prof.expertise") }]} value={from.level === "expertise" ? ["expertise"] : []} onChange={(v) => setFrom({ level: v.length ? "expertise" : undefined, requireProficient: v.length ? true : undefined })} />
@@ -539,7 +578,7 @@ function ChoiceForm({ g, onChange }: { g: ChoiceGrant; onChange: (g: Grant) => v
       {from.kind === "entity" && from.entityType === "spell" && (
         <>
           <Field label={t("workshop.spellList")}>
-            <MultiPick options={lists.map((x) => ({ id: x.id, label: n.l(x.name, { mono: true }) }))} value={from.anyTags ?? from.tags ?? []} onChange={(ls) => setFrom(ls.length > 1 ? { anyTags: ls, tags: undefined } : { tags: ls, anyTags: undefined })} />
+            <MultiPick options={lists.map((x) => ({ id: x.id, label: n.l(x.name, { mono: true }) }))} value={choiceLists(from, isList)} onChange={(ls) => onChange({ ...g, from: withChoiceLists(from, ls, isList) })} />
           </Field>
           <div className="grid grid-cols-2 gap-2">
             <Field label={t("workshop.minSpellLevel")}>

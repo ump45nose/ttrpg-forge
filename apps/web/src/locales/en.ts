@@ -218,7 +218,7 @@ export const en = {
     typeHint: { class: "Hit die, proficiencies, casting, features", subclass: "Attach to any class", spell: "Level, components, damage, saves", feat: "Prerequisites and mechanics", species: "Size, speed and traits", background: "Abilities, feat, skills, gear", item: "Weapons, armor, magic items", rule: "Hoverable glossary entries" },
     mechanics: "Mechanics", mechanicsN: "{{n}} mechanics", mechanicsEmpty: "Text-only is fine; add mechanics and the builder and sheet will compute them.", addMechanic: "Add mechanic",
     tpl: { modifier: "Bonus", proficiency: "Proficiency", resource: "Limited uses", action: "Action", spell: "Spell", tag: "Tag / resistance", "choice-skill": "Skill choice", "choice-feat": "Feat choice", "choice-spell": "Spell choice", "choice-ability": "Ability increase", json: "JSON" },
-    grant: { modifier: "Bonus", proficiency: "Prof", resource: "Uses", action: "Action", feature: "Feature", choice: "Choice", grant: "Grant", spellcasting: "Casting", spell: "Spell", item: "Item", tag: "Tag" },
+    grant: { modifier: "Bonus", proficiency: "Prof", resource: "Uses", action: "Action", feature: "Feature", choice: "Choice", grant: "Grant", spellcasting: "Casting", spell: "Spell", item: "Item", tag: "Tag", dice: "Dice" },
     target: {
       label: "Applies to", saveSuffix: " save", ac: "AC", hp_max: "HP max", initiative: "Initiative", speed_walk: "Speed", speed_fly: "Fly speed", speed_swim: "Swim speed", speed_climb: "Climb speed",
       sense_darkvision: "Darkvision", attack_melee: "Melee attacks", attack_ranged: "Ranged attacks", damage_melee: "Melee damage", damage_ranged: "Ranged damage", spell_dc: "Spell DC", spell_attack: "Spell attack",

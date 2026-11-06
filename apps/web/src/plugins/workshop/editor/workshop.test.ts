@@ -3,7 +3,7 @@ import { srd52 } from "@forge/pack-srd52";
 import { describe, expect, it } from "vitest";
 import { autofill, quickBuild } from "../../../../../../packs/srd-5.2.1/test/autofill";
 import { classToForm, defaultCaster, defaultClassForm, formToClass, formToSubclass, levelsAboveMax, parseTable, reparentTags, slugOf, subclassToForm, tableFormula } from "./classTemplate";
-import { featToForm, formToFeat, formToSpell, spellToForm } from "./contentTemplates";
+import { choiceLists, featToForm, formToFeat, formToSpell, spellLists, spellToForm, withChoiceLists } from "./contentTemplates";
 import { blankEntity, cloneEntity, WORKSHOP_TYPES } from "./factory";
 import { parseKit } from "./templates";
 
@@ -183,6 +183,21 @@ describe("workshop: content forms", () => {
     const spell = blankEntity("spell", { level: 0, tags: ["druid"] } as Partial<Entity>, "zh") as SpellEntity;
     expect(spellToForm(spell, "zh").lists).toEqual(["druid"]);
     expect(spell.level).toBe(0);
+  });
+
+  it("adding a spell list to Evoker Savant's choice keeps it to evocation spells", () => {
+    const evoker = base.reg.getOf("subclass", "subclass:evoker")!;
+    const savant = Object.values(evoker.levels).flat().find((g) => g.type === "choice" && g.from.kind === "entity" && g.from.tags?.includes("evocation"));
+    if (savant?.type !== "choice" || savant.from.kind !== "entity") throw new Error("Evoker Savant choice not found");
+    const lists = spellLists(base.reg);
+    const isList = (tag: string) => lists.some((l) => l.id === tag);
+    expect(choiceLists(savant.from, isList)).toEqual(["wizard"]);
+    const both = withChoiceLists(savant.from, ["wizard", "sorcerer"], isList);
+    expect(both).toMatchObject({ tags: ["evocation"], anyTags: ["wizard", "sorcerer"] });
+    expect(choiceLists(both, isList)).toEqual(["wizard", "sorcerer"]);
+    const back = withChoiceLists(both, ["wizard"], isList);
+    expect(back.tags).toEqual(["evocation", "wizard"]);
+    expect(back.anyTags).toBeUndefined();
   });
 
   it("a new spell on a class list shows up in that class's choices", () => {

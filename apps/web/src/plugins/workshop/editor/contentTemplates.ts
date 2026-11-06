@@ -1,4 +1,4 @@
-import type { Ability, Activation, DamagePart, Entity, FeatEntity, Grant, LocalizedText, PackRegistry as Registry, RuleEntity, SpellEntity } from "@forge/core";
+import type { Ability, Activation, ChoiceSource, DamagePart, Entity, FeatEntity, Grant, LocalizedText, PackRegistry as Registry, RuleEntity, SpellEntity } from "@forge/core";
 import { keepL, L, plain } from "./templates";
 
 /* ───────────── spells ───────────── */
@@ -137,6 +137,18 @@ export function spellLists(reg: Registry): { id: string; name: LocalizedText }[]
     for (const gs of Object.values(c.levels)) for (const g of gs) if (g.type === "spellcasting" && !out.has(g.list)) out.set(g.list, c.name);
   }
   return [...out].map(([id, name]) => ({ id, name }));
+}
+
+type EntitySource = Extract<ChoiceSource, { kind: "entity" }>;
+
+/** The class lists a spell choice draws from. */
+export const choiceLists = (from: EntitySource, isList: (tag: string) => boolean) => [...(from.tags ?? []), ...(from.anyTags ?? [])].filter(isList);
+
+/** A spell choice drawing from the lists `ls`: one list is required, several go in `anyTags`; other tags (Evoker Savant's "evocation") stay required. */
+export function withChoiceLists(from: EntitySource, ls: string[], isList: (tag: string) => boolean): EntitySource {
+  const tags = [...(from.tags ?? []).filter((x) => !isList(x)), ...(ls.length === 1 ? ls : [])];
+  const anyTags = ls.length > 1 ? ls : (from.anyTags ?? []).filter((x) => !isList(x));
+  return { ...from, tags: tags.length ? tags : undefined, anyTags: anyTags.length ? anyTags : undefined };
 }
 
 /* ───────────── feats ───────────── */

@@ -73,7 +73,7 @@ export function KitEditor({ kit, onChange }: { kit: Kit[]; onChange: (k: Kit[]) 
   return (
     <div className="space-y-2">
       {kit.map((k, i) => (
-        <div key={k.item} className="flex items-center gap-2 rounded-xl border border-line bg-surface/50 px-3 py-1.5">
+        <div key={`${i}:${k.item}`} className="flex items-center gap-2 rounded-xl border border-line bg-surface/50 px-3 py-1.5">
           <span className="flex-1 truncate text-sm">{n.entity(k.item)}</span>
           <Stepper value={k.qty} onChange={(q) => setQty(i, q)} />
         </div>

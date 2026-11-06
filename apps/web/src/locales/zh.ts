@@ -221,7 +221,7 @@ export const zh: Messages = {
     // mechanics
     mechanics: "机制", mechanicsN: "{{n}} 条机制", mechanicsEmpty: "纯文字特性也可以；添加机制后车卡与角色卡会自动计算。", addMechanic: "添加机制",
     tpl: { modifier: "数值加值", proficiency: "熟练", resource: "次数资源", action: "动作", spell: "法术", tag: "标签/抗性", "choice-skill": "选择技能", "choice-feat": "选择专长", "choice-spell": "选择法术", "choice-ability": "属性提升", json: "JSON" },
-    grant: { modifier: "加值", proficiency: "熟练", resource: "资源", action: "动作", feature: "特性", choice: "选择", grant: "授予", spellcasting: "施法", spell: "法术", item: "物品", tag: "标签" },
+    grant: { modifier: "加值", proficiency: "熟练", resource: "资源", action: "动作", feature: "特性", choice: "选择", grant: "授予", spellcasting: "施法", spell: "法术", item: "物品", tag: "标签", dice: "加骰" },
     target: {
       label: "作用于", saveSuffix: "豁免", ac: "AC", hp_max: "生命值上限", initiative: "先攻", speed_walk: "步行速度", speed_fly: "飞行速度", speed_swim: "游泳速度", speed_climb: "攀爬速度",
       sense_darkvision: "黑暗视觉", attack_melee: "近战攻击", attack_ranged: "远程攻击", damage_melee: "近战伤害", damage_ranged: "远程伤害", spell_dc: "法术 DC", spell_attack: "法术攻击",
