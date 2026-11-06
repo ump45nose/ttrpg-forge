@@ -381,12 +381,17 @@ export function derive(reg: PackRegistry, build: Build, opts: DeriveOptions = {}
   for (const c of col.grants) if (c.grant.type === "modifier") stats.addModifier(c as Collected<ModifierGrant>);
 
   /* spellcasting */
-  const casting = col.grants.filter((c): c is Collected<SpellcastingGrant> => c.grant.type === "spellcasting");
+  const casting = dedupeBy(
+    col.grants.filter((c): c is Collected<SpellcastingGrant> => c.grant.type === "spellcasting"),
+    (c) => c.grant.classId,
+  );
   const spellcasting: SpellcastingView[] = [];
   const casterLevels: number[] = [];
   let pact: Sheet["pact"];
-  const multiclassCasters = new Set(casting.map((c) => c.grant.classId)).size > 1;
-  for (const { grant: g } of dedupeBy(casting, (c) => c.grant.classId)) {
+  // 2024: only classes with the Spellcasting feature share one slot table; Pact Magic keeps its own slots
+  const slotCasters = casting.filter((c) => c.grant.progression !== "pact" && c.grant.progression !== "none");
+  const multiclassCasters = slotCasters.length > 1;
+  for (const { grant: g } of casting) {
     const short = g.classId.replace(/^class:/, "");
     const lvl = col.classLevels.get(g.classId) ?? 0;
     const mod = stats.get(`ability.${g.ability}.mod`);
@@ -417,14 +422,14 @@ export function derive(reg: PackRegistry, build: Build, opts: DeriveOptions = {}
     });
   }
   let slots: number[] = [];
-  if (casting.some((c) => c.grant.progression !== "pact" && c.grant.progression !== "none")) {
+  if (slotCasters.length) {
     if (!multiclassCasters) {
-      const g = casting.find((c) => c.grant.progression !== "pact")!.grant;
+      const g = slotCasters[0]!.grant;
       slots = sys.slots(sys.casterLevel(g.progression, col.classLevels.get(g.classId) ?? 0, false));
     } else {
       // multiclass: sum per-class contributions (half rounds up, third rounds down in 2024)
       let cl = 0;
-      for (const { grant: g } of dedupeBy(casting, (c) => c.grant.classId)) {
+      for (const { grant: g } of slotCasters) {
         cl += sys.casterLevel(g.progression, col.classLevels.get(g.classId) ?? 0, true);
       }
       slots = sys.slots(cl);

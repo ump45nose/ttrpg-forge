@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOps, canUse, emptyBuild, Engine, gearIssues, parseRulePack, type Build } from "../src";
+import { applyOps, canUse, emptyBuild, Engine, gearIssues, parseRulePack, type Build, type BuildOp, type CasterProgression, type Entity, type Grant } from "../src";
 import { fixturePack } from "./fixture";
 
 const engine = new Engine([fixturePack]);
@@ -127,6 +127,47 @@ describe("derive: wizard spellcasting", () => {
     const s = engine.evaluate(applyOps(wizard(), [{ op: "setLevel", level: 3 }])).sheet;
     expect(s.slots).toEqual([4, 2]);
     expect(s.pendingCount).toBe(4);
+  });
+});
+
+describe("derive: multiclass spellcasting (2024 rules)", () => {
+  const caster = (id: string, levels: Record<string, Grant[]>): Entity => ({ id, type: "class", name: id, hitDie: 8, primaryAbility: ["int"], subclassLevel: 3, starting: [], multiclass: [], levels });
+  const casting = (classId: string, progression: CasterProgression): Grant => ({ type: "spellcasting", classId, ability: "int", progression, list: "wizard", mode: "known" });
+  const e = new Engine([
+    fixturePack,
+    {
+      id: "test:casters",
+      version: "1",
+      system: "dnd5e-2024",
+      name: "test",
+      entities: [
+        caster("class:knight", { "3": [casting("class:knight", "third")] }),
+        caster("class:hexer", { "1": [casting("class:hexer", "pact")] }),
+        caster("class:adept", { "1": [casting("class:adept", "none")], "2": [casting("class:adept", "half")] }),
+      ],
+    },
+  ]);
+  const sheetOf = (...classes: [string, number][]) => {
+    const [[first, n], ...rest] = classes as [[string, number], ...[string, number][]];
+    const ops: BuildOp[] = [{ op: "setClass", id: first }, { op: "setLevel", level: n }];
+    for (const [classId, k] of rest) for (let i = 0; i < k; i++) ops.push({ op: "addLevel", classId });
+    return e.evaluate(applyOps(emptyBuild(), ops)).sheet;
+  };
+
+  it("Pact Magic does not combine with Spellcasting slots", () => {
+    expect(sheetOf(["class:knight", 4]).slots).toEqual([3]);
+    const s = sheetOf(["class:knight", 4], ["class:hexer", 1]);
+    expect(s.slots).toEqual([3]);
+    expect(s.pact).toEqual({ count: 1, level: 1 });
+  });
+  it("two Spellcasting classes combine (one-third rounds down)", () => {
+    expect(sheetOf(["class:knight", 6]).slots).toEqual([3]);
+    expect(sheetOf(["class:knight", 6], ["class:wizard", 1]).slots).toEqual([4, 2]);
+  });
+  it("a later spellcasting grant of the same class decides its slots", () => {
+    const s = sheetOf(["class:adept", 2]);
+    expect(s.slots).toEqual([2]);
+    expect(s.spellcasting[0]?.maxSpellLevel).toBe(1);
   });
 });
 
