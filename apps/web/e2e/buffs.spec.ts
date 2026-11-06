@@ -66,3 +66,30 @@ test("building at level 3: hit points can be average, maximum, or typed-in rolls
   await page.getByRole("tab", { name: "平均值" }).click();
   await expect.poll(n).toBe(avg);
 });
+
+test("building with real dice: rolling hit points asks for each level's die", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("forge.settings", JSON.stringify({ version: 2, state: { physicalDice: true } })));
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建角色" }).first().click();
+  await page.getByPlaceholder(/莉拉/).fill("实体骰生命");
+  await page.getByRole("button", { name: "开始", exact: true }).click();
+  await page.goto(page.url().replace(/\?.*$/, "") + "?step=class");
+  await page.getByRole("button", { name: /^战士/ }).first().click();
+  await page.getByRole("button", { name: "战士 选择" }).click();
+  const total = page.getByText(/^上限 \d+$/);
+  const n = async () => Number((await total.innerText()).replace(/\D/g, ""));
+  const avg = await n();
+  await page.getByRole("tab", { name: "掷骰" }).click();
+  await page.getByRole("button", { name: "App 掷 2d10" }).click();
+  const prompt = page.getByRole("dialog");
+  await expect(prompt.getByText("2 级的生命骰")).toBeVisible();
+  await prompt.getByRole("textbox").fill("12"); // more than a d10 shows: kept at 10
+  await prompt.getByRole("button", { name: "确认" }).click();
+  await expect(prompt.getByText("3 级的生命骰")).toBeVisible();
+  await prompt.getByRole("textbox").fill("3");
+  await prompt.getByRole("button", { name: "确认" }).click();
+  await expect(prompt).toBeHidden();
+  await expect(page.getByRole("textbox", { name: "2 级的生命骰" })).toHaveValue("10");
+  await expect(page.getByRole("textbox", { name: "3 级的生命骰" })).toHaveValue("3");
+  await expect.poll(n).toBe(avg + 4 - 3);
+});
