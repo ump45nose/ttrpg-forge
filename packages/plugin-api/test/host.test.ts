@@ -1,9 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
-import { PluginHost, type Plugin } from "../src";
+import { PluginHost, satisfies, type Plugin } from "../src";
 
 const p = (id: string, extra: Partial<Plugin<string>> = {}): Plugin<string> => ({
   manifest: { id, version: "1.0.0", name: id, engine: "^0.1.0", kind: "ui" },
   ...extra,
+});
+
+describe("satisfies", () => {
+  it("matches *, exact, ^ (npm's 0.x rules), ~ and >= ranges", () => {
+    const inside: [string, string][] = [["0.1.0", "*"], ["0.1.0", "0.1.0"], ["0.1.0", "^0.1.0"], ["0.1.9", "^0.1.0"], ["0.0.3", "^0.0.3"], ["1.9.0", "^1.2.3"], ["1.2.9", "~1.2.3"], ["0.1.5", "~0.1.0"], ["2.0.0", ">=0.1.0"], ["0.1.0", ">= 0.1.0"], ["0.1.0", " ^0.1.0 "]];
+    const outside: [string, string][] = [["0.1.1", "0.1.0"], ["0.2.0", "^0.1.0"], ["0.0.9", "^0.1.0"], ["0.0.4", "^0.0.3"], ["2.0.0", "^1.2.3"], ["1.2.2", "^1.2.3"], ["1.3.0", "~1.2.3"], ["0.0.9", ">=0.1.0"]];
+    for (const [v, r] of inside) expect(satisfies(v, r), `${v} in ${r}`).toBe(true);
+    for (const [v, r] of outside) expect(satisfies(v, r), `${v} in ${r}`).toBe(false);
+  });
+  it("matches nothing with a range it can't read", () => {
+    for (const r of ["", "latest", "^0.1", "0.x", ">0.0.1", "<1.0.0", ">=0.1.0 <0.2.0", "^0.1.0 || ^1.0.0", "^0.1.0-beta"]) expect(satisfies("0.1.0", r), r).toBe(false);
+  });
 });
 
 describe("PluginHost", () => {

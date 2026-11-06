@@ -110,6 +110,31 @@ export interface PluginHostApi<C> {
 
 export const HOST_API_VERSION = "0.1.0";
 
+type Version = [number, number, number];
+
+function parseVersion(s: string): Version | undefined {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(s);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : undefined;
+}
+
+const compare = ([a, b, c]: Version, [x, y, z]: Version) => a - x || b - y || c - z;
+
+/**
+ * Whether `version` is in a semver range: `*`, `x.y.z`, `^x.y.z`, `~x.y.z` or `>=x.y.z`, with npm's 0.x rules
+ * for `^` (^0.1.0 stops before 0.2.0, ^0.0.3 is 0.0.3 only). Any other range matches nothing.
+ */
+export function satisfies(version: string, range: string): boolean {
+  const v = parseVersion(version);
+  const [, op = "", at = ""] = /^(\^|~|>=)?\s*(.*)$/.exec(range.trim()) ?? [];
+  if (!v) return false;
+  if (!op && at === "*") return true;
+  const from = parseVersion(at);
+  if (!from || compare(v, from) < 0) return false;
+  const [x, y, z] = from;
+  const end: Version | undefined = op === ">=" ? undefined : op === "~" ? [x, y + 1, 0] : !op ? [x, y, z + 1] : x ? [x + 1, 0, 0] : y ? [0, y + 1, 0] : [0, 0, z + 1];
+  return !end || compare(v, end) < 0;
+}
+
 export class PluginHost<C = unknown> implements PluginHostApi<C> {
   private plugins = new Map<string, Plugin<C>>();
   private enabled = new Set<string>();
