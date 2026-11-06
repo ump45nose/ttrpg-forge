@@ -13,6 +13,7 @@ import {
   undoTarget,
   type Character,
   type NewEvent,
+  type RulePack,
 } from "../src";
 import { fixturePack } from "./fixture";
 
@@ -131,6 +132,30 @@ describe("play: effects & concentration", () => {
     expect(concentrationDC(9)).toBe(10);
     expect(concentrationDC(44)).toBe(22);
     expect(concentrationDC(100)).toBe(30);
+  });
+
+  it("a concentration buff that raised max HP and ended at 0 HP leaves the sheet and HP settled", () => {
+    const vigor: RulePack = {
+      id: "test:vigor",
+      version: "1",
+      system: "dnd5e-2024",
+      name: "test",
+      entities: [{ id: "effect:vigor", type: "effect", name: "Vigor", grants: [{ type: "modifier", target: "hp.max", value: 10 }] }],
+    };
+    const e = new Engine([fixturePack, vigor]);
+    const c = character("class:fighter", 1);
+    const max = e.play(c).sheet.hpMax;
+    push(c, { type: "effect.add", effect: "effect:vigor", concentration: true });
+    push(c, { type: "hp.damage", amount: max - 4 });
+    let { sheet, state } = e.play(c);
+    expect(sheet.hpMax).toBe(max + 10);
+    expect(hpCurrent(state, sheet)).toBe(14);
+    push(c, { type: "hp.damage", amount: 20 });
+    ({ sheet, state } = e.play(c));
+    expect(state.effects).toEqual([]);
+    expect(state.deathSaves.failure).toBe(0);
+    expect(sheet.hpMax).toBe(max);
+    expect(hpCurrent(state, sheet)).toBe(0);
   });
 });
 

@@ -201,6 +201,24 @@ describe("simulated combat: wizard", () => {
   });
 });
 
+describe("simulated combat: cleric", () => {
+  it("a concentration buff that ends at 0 HP stops applying to the sheet", () => {
+    const c = engine.fromSample(srd52.samples!.find((s) => s.classId === "class:cleric")!, "en");
+    const { push, now } = table(c);
+    let { sheet, state } = now();
+    const ac = sheet.ac;
+    push(actionUseEvent(named(sheet, "Shield of Faith")));
+    ({ sheet, state } = now());
+    expect(state.concentration).toBeTruthy();
+    expect(sheet.ac).toBe(ac + 2);
+    push({ type: "hp.damage", amount: 999 });
+    ({ sheet, state } = now());
+    expect(state.concentration).toBeUndefined();
+    expect(state.effects).toEqual([]);
+    expect(sheet.ac).toBe(ac);
+  });
+});
+
 describe("simulated combat: warlock", () => {
   it("Pact Magic slots are spent, run out, and come back on a short rest", () => {
     const c = hero("class:warlock", "subclass:fiend-patron", 5);

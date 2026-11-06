@@ -6,7 +6,7 @@ import { applyOps, emptyBuild, type BuildOp } from "./build/mutations";
 import { derive, levelHp, type Sheet } from "./derive/sheet";
 import { preview, type Preview } from "./diff";
 import { PackRegistry } from "./pack/registry";
-import { activeEffectIds, replay, type PlayState } from "./play";
+import { effectiveEvents, replay, type PlayState } from "./play";
 import { foldInventory } from "./play/inventory";
 import { localize, type Locale } from "./text";
 import type { Build, Character, RulePack, SampleCharacter } from "./schema/types";
@@ -30,9 +30,18 @@ export class Engine {
 
   /** Table view: active effects from play feed back into the sheet. */
   play(character: Character): { sheet: Sheet; state: PlayState; issues: Issue[]; build: Build } {
-    const build = foldInventory(character.build, character.play);
-    const sheet = derive(this.reg, build, { activeEffects: activeEffectIds(character.play) });
-    const state = replay(character.play, sheet);
+    const events = effectiveEvents(character.play);
+    const build = foldInventory(character.build, events);
+    const active = replay(events).effects.map((e) => e.effect);
+    let sheet = derive(this.reg, build, { activeEffects: active });
+    let state = replay(events, sheet);
+    // Only Concentration ending at 0 HP depends on the sheet, so one more pass settles the effects
+    // (an effect that lowered max HP and ended at 0 could flip back and forth; it is not chased further).
+    const after = state.effects.map((e) => e.effect);
+    if (after.length !== active.length || after.some((id, i) => id !== active[i])) {
+      sheet = derive(this.reg, build, { activeEffects: after });
+      state = replay(events, sheet);
+    }
     return { sheet, state, issues: validate(this.reg, build, sheet), build };
   }
 
