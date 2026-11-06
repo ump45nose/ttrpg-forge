@@ -1,5 +1,5 @@
 import { parseCost, toCp, type ItemEntity, type LocalizedText, type PackRegistry } from "@forge/core";
-import { isCoinItem } from "./coins";
+import { isCoinItem } from "../common/coins";
 
 /**
  * Kinds of shop: what they stock, and the everyday goods shown first. Homebrew items

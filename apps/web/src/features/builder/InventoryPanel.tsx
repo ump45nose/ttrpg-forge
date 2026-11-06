@@ -11,20 +11,18 @@ import { useNames } from "../common/names";
 import { openCreator, useCanCreate } from "../../app/creator";
 import { useUserEntity } from "../../app/packs";
 import { Stepper } from "../../ui/Stepper";
+import { coinTotals, COIN_ORDER, isCoinItem, itemCoins } from "../common/coins";
 import { EntitySearch } from "../common/EntitySearch";
+import { equippable, equipWord, itemStat } from "../common/items";
 import { Term } from "../terms/Term";
 import { useBuilder } from "./state";
-
-const COINS = ["pp", "gp", "ep", "sp", "cp"] as const;
-type Coin = (typeof COINS)[number];
-const isCoin = (id: string) => COINS.some((c) => id === `item:${c}`);
 
 /** Starting gear beyond the presets: add from the catalog or homebrew, equip, adjust coins. */
 export function InventoryPanel() {
   const t = useT();
   const { sheet, build, apply } = useBuilder();
   const canCreate = useCanCreate("item");
-  const items = sheet.items.filter((i) => !isCoin(i.item));
+  const items = sheet.items.filter((i) => !isCoinItem(i.item));
 
   const add = (item: string) => {
     haptic(8);
@@ -40,7 +38,7 @@ export function InventoryPanel() {
       </h2>
       <p className="mb-3 text-xs text-ink-3">{t("inventory.hint")}</p>
 
-      <Coins granted={sheet.items.filter((i) => isCoin(i.item))} currency={build.currency ?? {}} onChange={(currency) => apply([{ op: "setCurrency", currency }])} />
+      <Coins items={sheet.items} currency={build.currency ?? {}} onChange={(currency) => apply([{ op: "setCurrency", currency }])} />
 
       <div className="mt-3 space-y-1.5">
         <AnimatePresence initial={false}>
@@ -53,7 +51,7 @@ export function InventoryPanel() {
 
       <div className="mt-3 flex gap-2">
         <div className="min-w-0 flex-1">
-          <EntitySearch type="item" filter={(id) => !isCoin(id)} onPick={add} placeholder={t("inventory.search")} />
+          <EntitySearch type="item" filter={(id) => !isCoinItem(id)} onPick={add} placeholder={t("inventory.search")} />
         </div>
         {canCreate && (
           <Button variant="secondary" className="h-11 shrink-0" onClick={() => openCreator({ type: "item", mode: "new", onSaved: (e) => add(e.id) })}>
@@ -72,10 +70,8 @@ function ItemRow({ it }: { it: ItemView }) {
   const canEdit = useCanCreate("item");
   const userPack = useUserEntity(it.item);
   const e = it.entity;
-  // magic items with mechanics only work while equipped
-  const equippable = !!(e?.armor || e?.weapon || e?.grants?.length);
   const Icon = e?.armor ? Shield : e?.weapon ? Sword : Backpack;
-  const stat = e?.armor ? (e.armor.category === "shield" ? `AC +${e.armor.ac}` : `AC ${e.armor.ac}`) : e?.weapon ? `${e.weapon.damage} ${n.damage(e.weapon.damageType)}` : undefined;
+  const stat = itemStat(e, { damage: n.damage, usable: t("inventory.usable") });
 
   return (
     <motion.div
@@ -105,7 +101,7 @@ function ItemRow({ it }: { it: ItemView }) {
             </span>
           ))}
       </span>
-      {equippable && (
+      {equippable(e) && (
         <button
           onClick={() => {
             haptic(6);
@@ -113,7 +109,7 @@ function ItemRow({ it }: { it: ItemView }) {
           }}
           className={cn("h-8 shrink-0 rounded-lg border px-2.5 text-xs transition-colors", it.equipped ? "border-class bg-class text-class-ink" : "border-line text-ink-2 hover:border-line-strong")}
         >
-          {e?.armor ? t(it.equipped ? "inventory.equipped" : "inventory.equip") : t(it.equipped ? "inventory.wielded" : "inventory.wield")}
+          {t(equipWord(e, it.equipped ? "done" : "do"))}
         </button>
       )}
       {it.granted ? (
@@ -131,15 +127,15 @@ function ItemRow({ it }: { it: ItemView }) {
 }
 
 /** Coins: the player edits the total; we store the difference from granted coins. */
-function Coins({ granted, currency, onChange }: { granted: ItemView[]; currency: Currency; onChange: (c: Currency) => void }) {
+function Coins({ items, currency, onChange }: { items: ItemView[]; currency: Currency; onChange: (c: Currency) => void }) {
   const t = useT();
-  const fromGrants = (c: Coin) => granted.filter((i) => i.item === `item:${c}`).reduce((s, i) => s + i.qty, 0);
-  const shown = COINS.filter((c) => c === "gp" || c === "sp" || c === "cp" || fromGrants(c) || currency[c]);
+  const totals = coinTotals(items, currency);
+  const shown = COIN_ORDER.filter((c) => c === "gp" || c === "sp" || c === "cp" || itemCoins(items, c) || currency[c]);
   return (
     <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
       {shown.map((c) => {
-        const g = fromGrants(c);
-        const total = g + (currency[c] ?? 0);
+        const g = itemCoins(items, c);
+        const total = totals[c];
         return (
           <label key={c} className={cn("rounded-xl border px-3 py-2", c === "gp" ? "border-warn/40 bg-warn/5" : "border-line bg-surface/50")}>
             <span className="flex items-baseline justify-between text-[11px] font-semibold tracking-wider text-ink-3 uppercase">

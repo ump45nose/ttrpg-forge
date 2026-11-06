@@ -1,7 +1,7 @@
 import type { Build, PlayEvent, Sheet } from "@forge/core";
 import { useCallback } from "react";
+import { coinText } from "../common/coins";
 import { useNames } from "../common/names";
-import { coinText } from "./coins";
 import { effectName } from "./util";
 
 const NO_EVENTS: PlayEvent[] = [];

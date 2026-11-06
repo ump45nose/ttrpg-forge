@@ -1,4 +1,4 @@
-import { gearIssues, makeEvent, type Currency, type ItemView, type NewEvent, type ResolvedAction, type Sheet } from "@forge/core";
+import { gearIssues, makeEvent, type Coin, type Currency, type ItemView, type NewEvent, type ResolvedAction, type Sheet } from "@forge/core";
 import { AlertTriangle, Backpack, Coins as CoinsIcon, Gem, Plus, Shield, Sparkles, Store, Sword, Trash2, Wand2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
@@ -14,7 +14,9 @@ import { Input } from "../../ui/Field";
 import { Sheet as Dialog } from "../../ui/Sheet";
 import { Tabs } from "../../ui/Tabs";
 import { toast } from "../../ui/Toast";
+import { COIN_ORDER, isCoinItem } from "../common/coins";
 import { EntitySearch } from "../common/EntitySearch";
+import { equippable, equipWord, itemStat } from "../common/items";
 import { useNames } from "../common/names";
 import { RichText } from "../terms/RichText";
 import { ActionSheet } from "./ActionSheet";
@@ -23,16 +25,10 @@ import { confirmDialog } from "../../ui/Confirm";
 import { Stepper } from "../../ui/Stepper";
 import { ShopSheet, usePurse, type Deal } from "./ShopSheet";
 
-const COINS = ["pp", "gp", "ep", "sp", "cp"] as const;
-type Coin = (typeof COINS)[number];
-const isCoin = (id: string) => COINS.some((c) => id === `item:${c}`);
 const MAX_ATTUNED = 3;
 
-const equippable = (it: ItemView) => !!(it.entity?.armor || it.entity?.weapon || it.entity?.grants?.length);
 const isBodyArmor = (it: ItemView) => !!it.entity?.armor && it.entity.armor.category !== "shield";
 const isShield = (it: ItemView) => it.entity?.armor?.category === "shield";
-/** Armor is worn (穿戴); weapons and other gear are equipped (装备). */
-const equipWord = (it: ItemView, state: "do" | "done" | "undo") => (it.entity?.armor ? { do: "inventory.equip", done: "inventory.equipped", undo: "inventory.unequip" } : { do: "inventory.wield", done: "inventory.wielded", undo: "inventory.unwield" })[state];
 
 /** What you carry right now: coins, equipped gear, the backpack; find, use, swap and drop things. */
 export function InventoryPanel() {
@@ -42,7 +38,7 @@ export function InventoryPanel() {
   const [using, setUsing] = useState<ResolvedAction | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [deal, setDeal] = useState<Deal | null>(null);
-  const items = sheet.items.filter((i) => !isCoin(i.item));
+  const items = sheet.items.filter((i) => !isCoinItem(i.item));
   const worn = items.filter((i) => i.equipped);
   const pack = items.filter((i) => !i.equipped);
   const attuned = worn.filter((i) => i.entity?.tags?.includes("attunement")).length;
@@ -82,7 +78,7 @@ export function InventoryPanel() {
 
       <div className="flex gap-2">
         <div className="min-w-0 flex-1">
-          <EntitySearch type="item" filter={(id) => !isCoin(id)} onPick={(id) => add(id)} placeholder={t("inventory.find")} />
+          <EntitySearch type="item" filter={(id) => !isCoinItem(id)} onPick={(id) => add(id)} placeholder={t("inventory.find")} />
         </div>
         {canCreate && (
           <Button variant="secondary" className="h-11 shrink-0" onClick={() => openCreator({ type: "item", mode: "new", onSaved: (e) => add(e.id) })}>
@@ -110,23 +106,6 @@ function Group({ title, empty, children }: { title: string; empty: string; child
   );
 }
 
-/** Stat summary of an item: AC, weapon damage, what using it does. */
-function useItemStat() {
-  const t = useT();
-  const n = useNames();
-  return (it: ItemView): string | undefined => {
-    const e = it.entity;
-    if (!e) return undefined;
-    if (e.armor) return e.armor.category === "shield" ? `AC +${e.armor.ac}` : `AC ${e.armor.ac}${e.armor.category === "light" ? " + Dex" : e.armor.category === "medium" ? " + Dex (2)" : ""}`;
-    if (e.weapon) return `${e.weapon.damage} ${n.damage(e.weapon.damageType)}${e.weapon.range ? ` · ${e.weapon.range}` : ""}`;
-    const u = e.use;
-    if (u?.heal) return `♥ ${u.heal.dice}`;
-    if (u?.damage?.length) return u.damage.map((d) => `${d.dice} ${n.damage(d.type)}`).join(" + ");
-    if (u) return t("inventory.usable");
-    return undefined;
-  };
-}
-
 /** Equip / unequip with a toast showing what changed (AC 14 → 16). */
 function useEquip() {
   const t = useT();
@@ -140,7 +119,7 @@ function useEquip() {
     const after = engine.play({ ...character, play: [...character.play, makeEvent(ev)] }).sheet;
     // gear you lack the training (or Strength) for can still be worn, but say what it costs first
     const problems = gearIssues(after, it.key).filter((p) => !gearIssues(sheet, it.key).some((q) => q.code === p.code));
-    if (on && problems.length && !(await confirmDialog({ title: t("inventory.equipAnyway"), body: problems.map((p) => l(p.message)).join("\n"), confirmLabel: t(equipWord(it, "do")) }))) return;
+    if (on && problems.length && !(await confirmDialog({ title: t("inventory.equipAnyway"), body: problems.map((p) => l(p.message)).join("\n"), confirmLabel: t(equipWord(it.entity, "do")) }))) return;
     const e = push(ev);
     haptic(6);
     const changes = statChanges(t, sheet, after);
@@ -166,10 +145,10 @@ function ItemRow({ it, onUse, onOpen }: { it: ItemView; onUse: (a: ResolvedActio
   const t = useT();
   const n = useNames();
   const { sheet, push } = usePlay();
-  const stat = useItemStat()(it);
   const equip = useEquip();
   const problems = gearIssues(sheet, it.key);
   const e = it.entity;
+  const stat = itemStat(e, { damage: n.damage, usable: t("inventory.usable") });
   const use = sheet.actions.find((a) => a.item?.key === it.key);
   const Icon = e?.armor ? Shield : e?.weapon ? Sword : e?.use ? Wand2 : e?.tags?.includes("magic") ? Sparkles : Backpack;
   const magic = e?.tags?.includes("magic");
@@ -200,13 +179,13 @@ function ItemRow({ it, onUse, onOpen }: { it: ItemView; onUse: (a: ResolvedActio
           {t("sheet.use")}
         </Button>
       )}
-      {e && equippable(it) && (
+      {e && equippable(e) && (
         <button
           type="button"
           onClick={() => equip(it)}
           className={cn("h-8 shrink-0 rounded-lg border px-2.5 text-xs transition-colors", it.equipped ? "border-class bg-class text-class-ink" : "border-line text-ink-2 hover:border-line-strong")}
         >
-          {t(equipWord(it, it.equipped ? "done" : "do"))}
+          {t(equipWord(e, it.equipped ? "done" : "do"))}
         </button>
       )}
       <span className="shrink-0">
@@ -225,10 +204,10 @@ function ItemDetail({ itemKey, onClose, onUse, onSell }: { itemKey: string | nul
   const it = sheet.items.find((i) => i.key === itemKey);
   const e = it?.entity;
   const own = useUserEntity(e?.id);
-  const stat = useItemStat();
   const equip = useEquip();
   if (!it || !e) return <Dialog open={false} onOpenChange={onClose}>{null}</Dialog>;
   const use = sheet.actions.find((a) => a.item?.key === it.key);
+  const stat = itemStat(e, { damage: n.damage, usable: t("inventory.usable") });
   const rarity = e.tags?.find((x) => x.startsWith("rarity:"))?.slice(7);
 
   /** Replace this stack with a customised copy (a +1 sword, a named heirloom...). */
@@ -257,9 +236,9 @@ function ItemDetail({ itemKey, onClose, onUse, onSell }: { itemKey: string | nul
               {t("sheet.use")}
             </Button>
           )}
-          {equippable(it) && (
+          {equippable(e) && (
             <Button className="flex-1" onClick={() => equip(it)}>
-              {t(equipWord(it, it.equipped ? "undo" : "do"))}
+              {t(equipWord(e, it.equipped ? "undo" : "do"))}
             </Button>
           )}
           <Button variant="secondary" onClick={() => onSell(it)}>
@@ -281,7 +260,7 @@ function ItemDetail({ itemKey, onClose, onUse, onSell }: { itemKey: string | nul
       <div className="space-y-3">
         <div className="flex flex-wrap gap-1.5">
           <Chip>{t(`inventory.type.${e.itemType}`, { defaultValue: e.itemType })}</Chip>
-          {stat(it) && <Chip tone="class">{stat(it)}</Chip>}
+          {stat && <Chip tone="class">{stat}</Chip>}
           {rarity && <Chip tone="magic">{t(`workshop.rar.${rarity}`, { defaultValue: rarity })}</Chip>}
           {e.tags?.includes("attunement") && <Chip tone="magic">{t("inventory.needsAttunement")}</Chip>}
           {e.consumable && <Chip tone="warn">{t("inventory.consumable")}</Chip>}
@@ -318,7 +297,7 @@ function Purse({ onShop }: { onShop: () => void }) {
   const purse = usePurse();
   const [open, setOpen] = useState(false);
   const total = (c: Coin) => purse[c] ?? 0;
-  const shown = COINS.filter((c) => c === "gp" || c === "sp" || c === "cp" || total(c));
+  const shown = COIN_ORDER.filter((c) => c === "gp" || c === "sp" || c === "cp" || total(c));
   return (
     <div className="flex items-stretch gap-2">
       <button type="button" onClick={() => setOpen(true)} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-warn/30 bg-warn/5 px-3 py-2.5 text-left transition-colors hover:border-warn/60">
@@ -344,12 +323,12 @@ function PurseSheet({ open, onOpenChange, total, onApply }: { open: boolean; onO
   const t = useT();
   const [mode, setMode] = useState<"gain" | "spend">("spend");
   const [v, setV] = useState<Partial<Record<Coin, string>>>({});
-  const amounts = Object.fromEntries(COINS.map((c) => [c, Number(v[c]) || 0])) as Record<Coin, number>;
-  const short = mode === "spend" && COINS.some((c) => amounts[c] > total(c));
-  const any = COINS.some((c) => amounts[c] > 0);
+  const amounts = Object.fromEntries(COIN_ORDER.map((c) => [c, Number(v[c]) || 0])) as Record<Coin, number>;
+  const short = mode === "spend" && COIN_ORDER.some((c) => amounts[c] > total(c));
+  const any = COIN_ORDER.some((c) => amounts[c] > 0);
   const apply = () => {
     const sign = mode === "spend" ? -1 : 1;
-    onApply(Object.fromEntries(COINS.filter((c) => amounts[c]).map((c) => [c, sign * amounts[c]])));
+    onApply(Object.fromEntries(COIN_ORDER.filter((c) => amounts[c]).map((c) => [c, sign * amounts[c]])));
     setV({});
     onOpenChange(false);
   };
@@ -375,7 +354,7 @@ function PurseSheet({ open, onOpenChange, total, onApply }: { open: boolean; onO
           onChange={setMode}
         />
         <div className="grid grid-cols-5 gap-1.5">
-          {COINS.map((c) => (
+          {COIN_ORDER.map((c) => (
             <label key={c} className="block text-center">
               <span className="text-[11px] font-semibold text-ink-3 uppercase">{t(`coin.${c}`)}</span>
               <Input inputMode="numeric" placeholder="0" value={v[c] ?? ""} onChange={(e) => setV({ ...v, [c]: e.target.value.replace(/\D/g, "") })} className={cn("tnum h-10 px-1 text-center", mode === "spend" && amounts[c] > total(c) && "border-bad/60")} />

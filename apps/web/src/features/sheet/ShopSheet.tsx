@@ -1,4 +1,4 @@
-import { parseCost, pay, toCp, type Currency, type ItemEntity, type ItemView } from "@forge/core";
+import { COIN_CP, parseCost, pay, toCp, type Currency, type ItemEntity, type ItemView } from "@forge/core";
 import { Coins as CoinsIcon, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
@@ -14,13 +14,12 @@ import { Sheet as Dialog } from "../../ui/Sheet";
 import { Stepper } from "../../ui/Stepper";
 import { Tabs } from "../../ui/Tabs";
 import { toast } from "../../ui/Toast";
+import { coinText, coinTotals, COIN_ORDER, isCoinItem } from "../common/coins";
 import { EntitySearch } from "../common/EntitySearch";
 import { useNames } from "../common/names";
-import { coinText, COIN_ORDER, isCoinItem } from "./coins";
 import { usePlay } from "./play";
 import { restock, SHOPS, shopCommon } from "./shops";
 
-const ALL = COIN_ORDER;
 /** Prices are agreed in the everyday coins. */
 const PRICE_COINS = ["gp", "sp", "cp"] as const;
 type PriceCoin = (typeof PRICE_COINS)[number];
@@ -28,10 +27,10 @@ type PriceCoin = (typeof PRICE_COINS)[number];
 /** Coins on hand: the kit's gold items plus everything gained or spent since. */
 export function usePurse(): Currency {
   const { sheet, build } = usePlay();
-  return Object.fromEntries(ALL.map((c) => [c, sheet.items.filter((i) => i.item === `item:${c}`).reduce((s, i) => s + i.qty, 0) + (build.currency?.[c] ?? 0)])) as Currency;
+  return coinTotals(sheet.items, build.currency);
 }
 
-const add = (a: Currency, b: Currency): Currency => Object.fromEntries(ALL.map((k) => [k, (a[k] ?? 0) + (b[k] ?? 0)])) as Currency;
+const add = (a: Currency, b: Currency): Currency => Object.fromEntries(COIN_ORDER.map((k) => [k, (a[k] ?? 0) + (b[k] ?? 0)])) as Currency;
 
 export type Deal = { side: "buy" } | { side: "sell"; it: ItemView };
 
@@ -68,7 +67,7 @@ export function ShopSheet({ deal, onClose }: { deal: Deal | null; onClose: () =>
 
   // the list price for this many, in the coin it is quoted in
   const listCoin = (list && (PRICE_COINS.find((c) => list[c]) ?? "gp")) || "gp";
-  const listAmount = list ? Math.round((toCp(list) * qty) / ({ gp: 100, sp: 10, cp: 1 } as const)[listCoin]) : undefined;
+  const listAmount = list ? Math.round((toCp(list) * qty) / COIN_CP[listCoin]) : undefined;
   const coin = typed?.coin ?? listCoin;
   const amount = typed ? Number(typed.amount) || 0 : (listAmount ?? 0);
   const price: Currency = amount ? { [coin]: amount } : {};
