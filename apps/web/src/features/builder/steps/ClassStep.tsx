@@ -24,7 +24,7 @@ export function ClassStep() {
         cur &&
         e.type === "class" && (
           <div className="space-y-2">
-            <LevelPicker e={e} />
+            <LevelPicker />
             <HpPicker e={e} />
           </div>
         )
@@ -32,11 +32,6 @@ export function ClassStep() {
       showcase={(e, cur) => <ClassShowcase e={e} isCurrent={cur} />}
     />
   );
-}
-
-/** Highest level the loaded content defines for a class. */
-export function maxLevelOf(c: ClassEntity): number {
-  return Math.max(1, ...Object.keys(c.levels).map(Number));
 }
 
 function ClassShowcase({ e, isCurrent }: { e: Entity; isCurrent: boolean }) {
@@ -76,19 +71,18 @@ function ClassShowcase({ e, isCurrent }: { e: Entity; isCurrent: boolean }) {
 }
 
 /** Level for the chosen class, right under its title. */
-function LevelPicker({ e }: { e: ClassEntity }) {
+function LevelPicker() {
   const t = useT();
   const { build, apply, engine } = useBuilder();
   const level = build.levels.length;
-  const contentMax = maxLevelOf(e);
-  const max = Math.min(engine.reg.system.maxLevel, contentMax);
+  const max = engine.levelCap(build);
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-class/30 bg-class/8 px-4 py-3">
       <div>
         <div className="text-sm font-medium">{t("builder.level")}</div>
         <div className="text-xs text-ink-3">
           1 – {max}
-          {contentMax < engine.reg.system.maxLevel && ` · ${t("builder.contentTo", { n: contentMax })}`}
+          {max < engine.reg.system.maxLevel && ` · ${t("builder.contentTo", { n: max })}`}
         </div>
       </div>
       <div className="flex items-center gap-2">
