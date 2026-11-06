@@ -20,7 +20,7 @@ export interface PluginManifest {
   kind: PluginKind;
   /** Built-in plugins can't be removed, only disabled. */
   builtin?: boolean;
-  /** Plugins this one needs: enabling it enables them first, and it stays off while one is missing or blocked. */
+  /** Plugins this one needs: enabling it enables them first, disabling one disables it, and it stays off while one is missing or blocked. */
   requires?: string[];
 }
 
@@ -199,9 +199,11 @@ export class PluginHost<C = unknown> implements PluginHostApi<C> {
     this.changed();
   }
 
+  /** Disables a plugin, and before it everything that requires it. */
   disable(id: string) {
     this.waiting.delete(id);
     if (!this.enabled.delete(id)) return;
+    for (const p of this.plugins.values()) if (p.manifest.requires?.includes(id)) this.disable(p.manifest.id);
     this.teardown.get(id)?.();
     this.teardown.delete(id);
     this.late.delete(id);

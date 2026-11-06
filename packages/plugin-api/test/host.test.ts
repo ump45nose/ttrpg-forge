@@ -42,6 +42,15 @@ describe("PluginHost", () => {
     host.disable("base");
     expect(off).toHaveBeenCalledOnce();
   });
+  it("disables what requires a plugin before tearing that plugin down", () => {
+    const host = new PluginHost<string>();
+    const down: string[] = [];
+    host.register(p("base", { setup: () => () => down.push("base") }));
+    host.register(pm("ext", { requires: ["base"] }, { setup: () => () => down.push("ext") }));
+    host.disable("base");
+    expect(down).toEqual(["ext", "base"]);
+    expect(host.isEnabled("ext")).toBe(false);
+  });
   it("keeps plugins that require each other off", () => {
     const host = new PluginHost<string>();
     const needs = (id: string, dep: string) => p(id, { manifest: { id, version: "1", name: id, engine: "*", kind: "ui", requires: [dep] } });
