@@ -290,6 +290,21 @@ describe("preview diff", () => {
     expect(p.diff.features.added.map((f) => f.name)).toContain("Action Surge");
     expect(p.diff.resources.added.map((r) => r.id)).toContain("action-surge");
   });
+  it("a class's spell save DC and attack change under their stat ids", () => {
+    const b = wizard();
+    const { sheet } = engine.evaluate(b);
+    const p = engine.preview(b, sheet, [{ op: "setAbilities", scores: { int: 16 } }]);
+    expect(p.diff.stats).toEqual(
+      expect.arrayContaining([expect.objectContaining({ stat: "spell.wizard.dc", before: 12, after: 13 }), expect.objectContaining({ stat: "spell.wizard.attack", before: 4, after: 5 })]),
+    );
+    expect(p.sheet.stats.get("spell.wizard.dc")).toBe(13);
+  });
+  it("skills are named the way the system names them", () => {
+    const b = fighter();
+    const { sheet } = engine.evaluate(b);
+    const p = engine.preview(b, sheet, [{ op: "setChoice", path: "class:fighter/skills", selected: ["perception", "acrobatics"] }]);
+    expect(p.diff.stats.find((s) => s.stat === "skill.acrobatics")?.label).toEqual({ en: "Acrobatics", zh: "特技" });
+  });
   it("no-op previews are empty", () => {
     const b = fighter();
     const { sheet } = engine.evaluate(b);

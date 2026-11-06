@@ -4,6 +4,7 @@ import type { Issue } from "../build/collect";
 import { derive, type Sheet } from "../derive/sheet";
 import type { PackRegistry } from "../pack/registry";
 import { ABILITIES, type Build } from "../schema/types";
+import { ABILITY_NAMES, type GameSystem } from "../system/dnd5e";
 import { L, type LocalizedText } from "../text";
 
 /**
@@ -45,16 +46,7 @@ export interface SheetDiff {
   empty: boolean;
 }
 
-const ABILITY_LABEL: Record<string, LocalizedText> = {
-  str: L("Strength", "力量"),
-  dex: L("Dexterity", "敏捷"),
-  con: L("Constitution", "体质"),
-  int: L("Intelligence", "智力"),
-  wis: L("Wisdom", "感知"),
-  cha: L("Charisma", "魅力"),
-};
-
-function numericStats(s: Sheet): Map<string, { label: LocalizedText; value: number }> {
+function numericStats(s: Sheet, sys?: GameSystem): Map<string, { label: LocalizedText; value: number }> {
   const m = new Map<string, { label: LocalizedText; value: number }>();
   m.set("hp.max", { label: L("Max HP", "生命值上限"), value: s.hpMax });
   m.set("ac", { label: L("Armor Class", "护甲等级"), value: s.ac });
@@ -63,14 +55,16 @@ function numericStats(s: Sheet): Map<string, { label: LocalizedText; value: numb
   m.set("prof", { label: L("Proficiency Bonus", "熟练加值"), value: s.prof });
   m.set("sense.darkvision", { label: L("Darkvision", "黑暗视觉"), value: s.senses.darkvision ?? 0 });
   for (const a of ABILITIES) {
-    m.set(`ability.${a}.score`, { label: ABILITY_LABEL[a]!, value: s.abilities[a].score });
-    m.set(`save.${a}`, { label: { en: `${(ABILITY_LABEL[a] as { en: string }).en} save`, zh: `${(ABILITY_LABEL[a] as { zh: string }).zh}豁免` }, value: s.abilities[a].save });
+    const { en, zh } = ABILITY_NAMES[a];
+    m.set(`ability.${a}.score`, { label: L(en, zh), value: s.abilities[a].score });
+    m.set(`save.${a}`, { label: L(`${en} save`, `${zh}豁免`), value: s.abilities[a].save });
   }
-  for (const [k, v] of Object.entries(s.skills)) m.set(`skill.${k}`, { label: { en: k, zh: k }, value: v.value });
+  for (const [k, v] of Object.entries(s.skills)) m.set(`skill.${k}`, { label: sys?.skills[k]?.name ?? L(k, k), value: v.value });
   m.set("passive.perception", { label: L("Passive Perception", "被动察觉"), value: s.skills.perception?.passive ?? 10 });
   for (const sc of s.spellcasting) {
-    m.set(`spell.${sc.classId}.dc`, { label: L("Spell save DC", "法术豁免 DC"), value: sc.dc });
-    m.set(`spell.${sc.classId}.attack`, { label: L("Spell attack", "法术攻击"), value: sc.attack });
+    const short = sc.classId.replace(/^class:/, "");
+    m.set(`spell.${short}.dc`, { label: L("Spell save DC", "法术豁免 DC"), value: sc.dc });
+    m.set(`spell.${short}.attack`, { label: L("Spell attack", "法术攻击"), value: sc.attack });
   }
   return m;
 }
@@ -84,9 +78,10 @@ function setDiff<T>(a: T[], b: T[], key: (t: T) => string): SetChange<T> {
   };
 }
 
-export function diffSheets(a: Sheet, b: Sheet, issuesA: Issue[] = a.issues, issuesB: Issue[] = b.issues): SheetDiff {
-  const sa = numericStats(a);
-  const sb = numericStats(b);
+/** `sys` names the skills; without it they are labelled by key. */
+export function diffSheets(a: Sheet, b: Sheet, issuesA: Issue[] = a.issues, issuesB: Issue[] = b.issues, sys?: GameSystem): SheetDiff {
+  const sa = numericStats(a, sys);
+  const sb = numericStats(b, sys);
   const stats: StatChange[] = [];
   for (const [k, vb] of sb) {
     const before = sa.get(k)?.value ?? 0;
@@ -151,5 +146,5 @@ export function preview(reg: PackRegistry, build: Build, current: Sheet, ops: Bu
   const next = applyOps(build, ops);
   const sheet = derive(reg, next);
   const issues = validate(reg, next, sheet);
-  return { build: next, sheet, issues, diff: diffSheets(current, sheet, currentIssues ?? validate(reg, build, current), issues) };
+  return { build: next, sheet, issues, diff: diffSheets(current, sheet, currentIssues ?? validate(reg, build, current), issues, reg.system) };
 }
