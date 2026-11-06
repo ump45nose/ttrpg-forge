@@ -85,7 +85,7 @@ function HpStep({ onSettle }: { onSettle: (hp?: number | "max") => void }) {
   const doRoll = async () => {
     const r = await rollDice({ expr: `1d${die}`, label: `${t("levelUp.title", { n: sheet.level + 1 })} · ${t("builder.hitDie")}`, kind: "hitdie", characterId: character.id });
     if (r) await afterLanding(r);
-    if (r) setRoll(r.result.total);
+    if (r) setRoll(Math.min(die, Math.max(1, r.result.total)));
   };
 
   return (

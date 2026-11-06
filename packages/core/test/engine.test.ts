@@ -71,6 +71,10 @@ describe("derive: fighter golden sheet", () => {
   it("hp = 10 + 6 + 6 + con×3 + dwarven toughness", () => {
     expect(sheet.hpMax).toBe(10 + 6 + 6 + 6 + 3);
   });
+  it("a rolled Hit Die counts between 1 and the die", () => {
+    const b = applyOps(fighter(), engine.hpMethodOps(fighter(), "rolled", [12, -3]));
+    expect(engine.evaluate(b).sheet.hpMax).toBe(10 + 10 + 1 + 6 + 3);
+  });
   it("ac = chain mail + defense, with provenance", () => {
     expect(sheet.ac).toBe(17);
     const parts = sheet.explain("ac").filter((c) => c.active && !c.superseded);

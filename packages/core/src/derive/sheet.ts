@@ -224,7 +224,7 @@ export function levelHp(reg: PackRegistry, build: Build, index: number): number 
   const l = build.levels[index];
   const die = reg.getOf("class", l?.classId)?.hitDie ?? 8;
   if (reg.system.hp.levelUp === "max" || build.hpMethod === "max") return die;
-  if (build.hpMethod === "rolled" && l?.hp) return l.hp;
+  if (build.hpMethod === "rolled" && l?.hp) return Math.min(die, Math.max(1, l.hp));
   return hitDieAverage(die);
 }
 
