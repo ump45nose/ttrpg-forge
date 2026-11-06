@@ -221,6 +221,12 @@ describe("derive: multiclass spellcasting (2024 rules)", () => {
     expect(sheetOf(["class:knight", 6]).slots).toEqual([3]);
     expect(sheetOf(["class:knight", 6], ["class:wizard", 1]).slots).toEqual([4, 2]);
   });
+  it("each class's highest spell level follows its own table; only the slots combine", () => {
+    const s = sheetOf(["class:knight", 7], ["class:wizard", 1]);
+    expect(s.slots).toEqual([4, 2]);
+    expect(s.spellcasting.find((x) => x.classId === "class:knight")?.maxSpellLevel).toBe(2);
+    expect(s.stats.get("spell.knight.max-level")).toBe(2);
+  });
   it("a later spellcasting grant of the same class decides its slots", () => {
     const s = sheetOf(["class:adept", 2]);
     expect(s.slots).toEqual([2]);

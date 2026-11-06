@@ -405,7 +405,8 @@ export function derive(reg: PackRegistry, build: Build, opts: DeriveOptions = {}
       pact = sys.pactSlots(lvl);
       maxSpellLevel = pact.level;
     } else {
-      const cl = sys.casterLevel(g.progression, lvl, multiclassCasters);
+      // a class's highest spell level follows its own table; only the shared slots use multiclass rounding
+      const cl = sys.casterLevel(g.progression, lvl, false);
       casterLevels.push(g.progression === "full" ? lvl : g.progression === "half" ? lvl / 2 : lvl / 3);
       maxSpellLevel = sys.slots(cl).length;
     }
