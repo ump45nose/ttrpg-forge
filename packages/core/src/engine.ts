@@ -13,8 +13,8 @@ import { localize, type Locale } from "./text";
 import type { Build, Character, RulePack, SampleCharacter } from "./schema/types";
 
 /**
- * Facade used by the UI, plugins and (later) AI tools. Everything that reads or
- * changes a character goes through here, so all callers see the same rules.
+ * One set of rule packs (`reg`) with the main operations on a character: evaluate, play, preview, level up.
+ * Not the only way in: callers also use pure functions such as `applyOps`, `autofill` and the play helpers directly.
  */
 export class Engine {
   readonly reg: PackRegistry;

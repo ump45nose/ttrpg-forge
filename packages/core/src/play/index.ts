@@ -72,7 +72,7 @@ export function uniqueEvents(events: PlayEvent[]): PlayEvent[] {
   return events.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)));
 }
 
-/** Event ids that are currently reverted (toggle semantics: reverting a revert = redo). */
+/** Event ids that are currently reverted. Each revert toggles its target, so redo is a second revert of the original event, not a revert of the revert. */
 export function revertedIds(events: PlayEvent[]): Set<string> {
   const reverted = new Set<string>();
   for (const e of uniqueEvents(events)) {
