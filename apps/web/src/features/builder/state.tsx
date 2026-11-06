@@ -13,6 +13,8 @@ export interface BuilderState {
   character: Character;
   engine: Engine;
   build: Build;
+  /** The build as saved right now; `build` is this render's, stale after an await. */
+  currentBuild(): Build;
   sheet: Sheet;
   issues: Issue[];
   apply(ops: BuildOp[]): void;
@@ -48,9 +50,12 @@ export function BuilderProvider({ character, children }: { character: Character;
     [character.id, update],
   );
 
+  const currentBuild = useCallback(() => useCharacters.getState().byId[character.id]?.build ?? character.build, [character.id, character.build]);
+
   const apply = useCallback(
     (ops: BuildOp[]) => {
-      let next = engine.apply(character.build, ops);
+      const cur = currentBuild();
+      let next = engine.apply(cur, ops);
       let lost = 0;
       if (ops.some((o) => STRUCTURAL.has(o.op))) {
         const live = engine.evaluate(next).sheet.choices.map((c) => c.path);
@@ -58,24 +63,24 @@ export function BuilderProvider({ character, children }: { character: Character;
         lost = Object.entries(next.choices).filter(([p, v]) => v.length && !(p in pruned.choices)).length;
         next = pruned;
       }
-      if (next === character.build) return;
+      if (next === cur) return;
       // switching class (or origin) drops the picks that belonged to the old one: say so, and offer them back
       if (lost) toast({ content: i18n.t("builder.pruned", { n: lost }), action: { label: i18n.t("common.undo"), run: () => undoRef.current() } }, 6000);
-      past.current = [...past.current.slice(-HISTORY + 1), character.build];
+      past.current = [...past.current.slice(-HISTORY + 1), cur];
       future.current = [];
       setFocusState(null);
       commit(next);
     },
-    [engine, character.build, commit],
+    [engine, currentBuild, commit],
   );
 
   const undo = useCallback(() => {
     const prev = past.current.at(-1);
     if (!prev) return;
     past.current = past.current.slice(0, -1);
-    future.current = [character.build, ...future.current];
+    future.current = [currentBuild(), ...future.current];
     commit(prev);
-  }, [character.build, commit]);
+  }, [currentBuild, commit]);
 
   const undoRef = useRef(undo);
   undoRef.current = undo;
@@ -84,9 +89,9 @@ export function BuilderProvider({ character, children }: { character: Character;
     const next = future.current[0];
     if (!next) return;
     future.current = future.current.slice(1);
-    past.current = [...past.current, character.build];
+    past.current = [...past.current, currentBuild()];
     commit(next);
-  }, [character.build, commit]);
+  }, [currentBuild, commit]);
 
   const setMeta = useCallback(
     ({ name, ...meta }: Partial<CharacterMeta> & { name?: string }) => update(character.id, (c) => ({ ...c, name: name ?? c.name, meta: { ...c.meta, ...meta } })),
@@ -110,6 +115,7 @@ export function BuilderProvider({ character, children }: { character: Character;
     character,
     engine,
     build: character.build,
+    currentBuild,
     sheet,
     issues,
     apply,

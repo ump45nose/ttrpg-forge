@@ -18,9 +18,10 @@ export const useIsTablet = () => useMediaQuery("(min-width: 768px)");
 /**
  * Wraps a confirm handler so it runs once per `key` (a dialog's subject): closing
  * dialogs keep their buttons on screen while they animate out, and a double tap
- * must not spend resources twice.
+ * must not spend resources twice. With `onError`, an async handler that fails is
+ * reported there and can be tried again.
  */
-export function useOnce<A extends unknown[]>(key: unknown, fn: (...args: A) => void): (...args: A) => void {
+export function useOnce<A extends unknown[]>(key: unknown, fn: (...args: A) => void | Promise<void>, onError?: (e: unknown) => void): (...args: A) => void {
   const [state] = useState(() => ({ key, done: false }));
   if (state.key !== key) {
     state.key = key;
@@ -29,6 +30,11 @@ export function useOnce<A extends unknown[]>(key: unknown, fn: (...args: A) => v
   return (...args: A) => {
     if (state.done) return;
     state.done = true;
-    fn(...args);
+    const r = fn(...args);
+    if (onError && r instanceof Promise)
+      r.catch((e: unknown) => {
+        if (state.key === key) state.done = false;
+        onError(e);
+      });
   };
 }

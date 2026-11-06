@@ -34,6 +34,7 @@ export const zh: Messages = {
     mergeHint: "合并：补上本机没有的；同一个角色两边都有时，保留最后修改的那份。",
     replaceHint: "覆盖：先清空本机，再按备份原样恢复（包括设置）。",
     restored: "已恢复 {{n}} 个角色", nudge: "角色只保存在这台设备上，记得时不时备份一下。", now: "立即备份",
+    restoreFailed: "恢复备份失败。",
   },
   feedback: {
     button: "记一笔反馈", title: "给开发者的反馈", hint: "会连同时间和刚刚发生的操作一起记在日志里。在「设置 → 数据」里可以统一导出。",
@@ -47,6 +48,7 @@ export const zh: Messages = {
     newTitle: "为你的英雄命名", namePlaceholder: "例如：莉拉·烬落", create: "开始", pending: "还有 {{n}} 项待选",
     continue: "继续车卡", play: "打开角色卡", deleted: "已删除 {{name}}", updated: "{{when}}更新",
     unnamed: "无名英雄", importChar: "导入角色",
+    homebrewFailed: "已导入 {{name}}，但随附的自定义内容没能保存到本机。",
   },
   builder: {
     hp: {

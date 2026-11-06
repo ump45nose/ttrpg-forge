@@ -32,6 +32,7 @@ export const en = {
     mergeHint: "Merge: adds what's missing; where both have the same character, the most recently changed copy wins.",
     replaceHint: "Replace: deletes everything here first, then restores the backup exactly (settings too).",
     restored: "Restored {{n}} characters", nudge: "Your characters live only on this device. Back them up now and then.", now: "Back up",
+    restoreFailed: "Couldn't restore the backup.",
   },
   feedback: {
     button: "Note a problem", title: "Note for the developer", hint: "Saved in this log with the time and what just happened. Collect all notes from Settings → Data.",
@@ -45,6 +46,7 @@ export const en = {
     newTitle: "Name your hero", namePlaceholder: "e.g. Lyra Emberfall", create: "Begin", pending: "{{n}} choices left",
     continue: "Continue building", play: "Open sheet", deleted: "Deleted {{name}}", updated: "Updated {{when}}",
     unnamed: "Unnamed hero", importChar: "Import character",
+    homebrewFailed: "{{name}} was imported, but its custom content couldn't be saved on this device.",
   },
   builder: {
     hp: {

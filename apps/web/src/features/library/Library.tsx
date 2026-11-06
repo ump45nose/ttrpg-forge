@@ -4,7 +4,7 @@ import { DatabaseBackup, Download, MoreHorizontal, Plus, Settings2, Share, Spark
 import { AnimatePresence, motion } from "motion/react";
 import { DropdownMenu } from "radix-ui";
 import { useMemo, useRef, useState } from "react";
-import { useCharacters } from "../../app/characters";
+import { quotaHint, useCharacters } from "../../app/characters";
 import { useL, useT } from "../../app/i18n";
 import { useEngine, usePacks } from "../../app/packs";
 import { useSettings } from "../../app/settings";
@@ -60,12 +60,17 @@ export function Library() {
             if (!f) return;
             const r = await importCharacterFile(f);
             if (r.ok) {
+              const { character, homebrew } = r.value;
               // custom content travels with the character; keep any local version that already exists
               const local = usePacks.getState();
               const existing = new Set(local.packs.flatMap((p) => p.pack.entities.map((x) => x.id)));
-              for (const e of r.value.homebrew) if (!existing.has(e.id)) await local.upsertLocal(e);
-              put(r.value.character);
-              toast({ content: r.value.character.name, tone: "good" });
+              try {
+                for (const e of homebrew) if (!existing.has(e.id)) await local.upsertLocal(e);
+                toast({ content: character.name, tone: "good" });
+              } catch (e) {
+                toast({ content: `${t("library.homebrewFailed", { name: character.name })} ${quotaHint(e)}`.trim(), tone: "bad" }, 8000);
+              }
+              put(character);
             } else toast({ content: r.errors.join("; "), tone: "bad" }, 6000);
           }}
         />

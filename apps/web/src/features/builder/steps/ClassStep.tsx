@@ -110,7 +110,7 @@ function LevelPicker({ e }: { e: ClassEntity }) {
  */
 function HpPicker({ e }: { e: ClassEntity }) {
   const t = useT();
-  const { build, apply, engine, sheet } = useBuilder();
+  const { build, currentBuild, apply, engine, sheet } = useBuilder();
   const level = build.levels.length;
   if (level < 2) return null;
   const forcedMax = engine.reg.system.hp.levelUp === "max";
@@ -121,7 +121,8 @@ function HpPicker({ e }: { e: ClassEntity }) {
     const r = await rollDice({ expr: `${level - 1}d${die}`, label: `${t("builder.hp.title")} · ${level - 1}d${die}`, kind: "hitdie" });
     if (r) await afterLanding(r);
     const term = r?.result.terms[0];
-    if (term && "dice" in term) set("rolled", term.dice.map((d) => d.value));
+    // a level or method changed while the dice rolled wins over the roll
+    if (term && "dice" in term && currentBuild() === build) set("rolled", term.dice.map((d) => d.value));
   };
   return (
     <div className="space-y-3 rounded-2xl border border-class/30 bg-class/8 px-4 py-3">

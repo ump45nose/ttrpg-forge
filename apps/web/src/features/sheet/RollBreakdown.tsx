@@ -148,6 +148,9 @@ export const useTest = create<{ req: TestRequest | null; open(r: TestRequest): v
 export function TestSheet() {
   const t = useT();
   const { req, close } = useTest();
+  const { character } = usePlay();
+  // the store outlives the sheet: an open test must not reappear on the next character
+  useEffect(() => () => close(), [character.id, close]);
   const [last, setLast] = useState(req);
   if (req && req !== last) setLast(req);
   const r = req ?? last;

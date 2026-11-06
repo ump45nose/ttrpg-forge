@@ -1,7 +1,7 @@
 import { DatabaseBackup, HardDrive, MessageSquareWarning, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { downloadBackup, downloadText, feedbackNotes, readBackup, restoreBackup, storageStatus, type Backup } from "../../app/backup";
-import { useCharacters } from "../../app/characters";
+import { quotaHint, useCharacters } from "../../app/characters";
 import { useT } from "../../app/i18n";
 import { useSettings } from "../../app/settings";
 import { Button } from "../../ui/Button";
@@ -72,12 +72,16 @@ function RestoreSheet({ pending, onClose, date }: { pending: { backup: Backup; s
   const [last, setLast] = useState(pending);
   if (pending && pending !== last) setLast(pending);
   const p = pending ?? last;
-  const run = useOnce(p, async (mode: "merge" | "replace") => {
-    if (!p) return;
-    await restoreBackup(p.backup, mode);
-    toast({ content: t("backup.restored", { n: p.backup.characters.length }), tone: "good" });
-    onClose();
-  });
+  const run = useOnce(
+    p,
+    async (mode: "merge" | "replace") => {
+      if (!p) return;
+      await restoreBackup(p.backup, mode);
+      toast({ content: t("backup.restored", { n: p.backup.characters.length }), tone: "good" });
+      onClose();
+    },
+    (e) => toast({ content: `${t("backup.restoreFailed")} ${quotaHint(e)}`.trim(), tone: "bad" }, 8000),
+  );
   return (
     <Sheet
       open={!!pending}
