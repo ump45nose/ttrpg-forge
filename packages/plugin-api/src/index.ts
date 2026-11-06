@@ -162,6 +162,8 @@ export const HOST_API_VERSION = "0.1.0";
 export class PluginHost<C = unknown> implements PluginHostApi<C> {
   private plugins = new Map<string, Plugin<C>>();
   private enabled = new Set<string>();
+  /** Plugins whose dependencies are being enabled right now: a `requires` cycle stops here. */
+  private enabling = new Set<string>();
   private late = new Map<string, Contributions<C>[]>();
   private teardown = new Map<string, () => void>();
   private handlers = new Map<keyof HostEvents, Set<Handler<never>>>();
@@ -182,8 +184,13 @@ export class PluginHost<C = unknown> implements PluginHostApi<C> {
 
   enable(id: string) {
     const p = this.plugins.get(id);
-    if (!p || this.enabled.has(id)) return;
-    for (const dep of p.manifest.requires ?? []) this.enable(dep);
+    if (!p || this.enabled.has(id) || this.enabling.has(id)) return;
+    this.enabling.add(id);
+    try {
+      for (const dep of p.manifest.requires ?? []) this.enable(dep);
+    } finally {
+      this.enabling.delete(id);
+    }
     this.enabled.add(id);
     const off = p.setup?.(this);
     if (off) this.teardown.set(id, off);

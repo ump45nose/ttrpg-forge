@@ -27,6 +27,15 @@ describe("PluginHost", () => {
     host.disable("base");
     expect(off).toHaveBeenCalledOnce();
   });
+  it("enables plugins that require each other", () => {
+    const host = new PluginHost<string>();
+    const needs = (id: string, dep: string) => p(id, { manifest: { id, version: "1", name: id, engine: "*", kind: "ui", requires: [dep] } });
+    host.register(needs("a", "b"), false);
+    host.register(needs("b", "a"), false);
+    host.enable("a");
+    expect(host.isEnabled("a")).toBe(true);
+    expect(host.isEnabled("b")).toBe(true);
+  });
   it("isolates failing event handlers", () => {
     const host = new PluginHost<string>();
     const ok = vi.fn();
