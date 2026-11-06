@@ -1,4 +1,4 @@
-import { emptyBuild, type Character } from "@forge/core";
+import type { Character } from "@forge/core";
 import { useNavigate } from "@tanstack/react-router";
 import { DatabaseBackup, Download, MoreHorizontal, Plus, Settings2, Share, Sparkles, Trash2, Users, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -296,7 +296,7 @@ function CreateSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
   const [name, setName] = useState("");
   const [level, setLevel] = useState(3);
   // no class is chosen yet: offer every level the builder allows for at least one loaded class
-  const maxLevel = Math.max(1, ...engine.reg.all("class").map((c) => engine.levelCap({ ...emptyBuild(), levels: [{ classId: c.id }] })));
+  const maxLevel = Math.max(1, ...engine.reg.all("class").map((c) => engine.classLevelCap(c.id)));
   const start = Math.min(level, maxLevel);
   const create = () => {
     const c = engine.newCharacter(name.trim() || t("library.unnamed"), { level: start });

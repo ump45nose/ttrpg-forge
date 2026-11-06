@@ -1,4 +1,4 @@
-import { ABILITIES, type CasterProgression, type ClassEntity, type Entity, type FeatEntity, type Formula, type RuleEntity, type SpellEntity, type SubclassEntity } from "@forge/core";
+import { ABILITIES, DAMAGE_TYPES, SPELL_SCHOOLS, type CasterProgression, type ClassEntity, type Entity, type FeatEntity, type Formula, type RuleEntity, type SpellEntity, type SubclassEntity } from "@forge/core";
 import { Plus, Trash2, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useT } from "../../../app/i18n";
@@ -7,12 +7,12 @@ import { Button } from "../../../ui/Button";
 import { Input, Textarea } from "../../../ui/Field";
 import { Tabs } from "../../../ui/Tabs";
 import { asiAt, classToForm, DEFAULT_ASI, defaultCaster, formToClass, formToSubclass, generatedSpellChoices, levelsAboveMax, parseTable, PRESET_TABLES, reparentTags, slugOf, subclassToForm, tableFormula, type CasterForm, type ClassForm, type SubclassForm } from "./classTemplate";
-import { CAST_TEXT, FEAT_CATEGORIES, featToForm, formToFeat, formToRule, formToSpell, ruleToForm, SCHOOLS, spellLists, spellToForm, TERM_CATEGORIES, type FeatForm, type RuleForm, type SpellForm } from "./contentTemplates";
+import { CAST_TEXT, FEAT_CATEGORIES, featToForm, formToFeat, formToRule, formToSpell, ruleToForm, spellLists, spellToForm, TERM_CATEGORIES, type FeatForm, type RuleForm, type SpellForm } from "./contentTemplates";
 import { Field, MultiPick, Select, toFormula } from "./fields";
 import { JsonGuard, useHold, useJsonScope } from "./JsonEditor";
 import { LevelsEditor } from "./LevelsEditor";
 import { FormulaHint, MechanicsEditor } from "./MechanicsEditor";
-import { ARMOR_CATEGORIES, DAMAGE_TYPES, EntityTags, KitEditor, NameFields, useForm, useSkillOptions, WEAPON_CATEGORIES } from "./shared";
+import { ARMOR_CATEGORIES, EntityTags, KitEditor, NameFields, useForm, useSkillOptions, WEAPON_CATEGORIES } from "./shared";
 
 type Props<E> = { e: E; locale: "en" | "zh"; onChange: (e: Entity) => void };
 
@@ -293,7 +293,7 @@ export function SpellFormView({ e, locale, onChange }: Props<SpellEntity>) {
           <Select value={String(f.level)} onChange={(v) => set({ level: Number(v) })} options={Array.from({ length: 10 }, (_, i) => ({ id: String(i), label: i === 0 ? t("spell.cantrip") : t("spell.level", { n: i }) }))} />
         </Field>
         <Field label={t("workshop.school")}>
-          <Select value={f.school} onChange={(school) => set({ school })} options={SCHOOLS.map((s) => ({ id: s, label: t(`workshop.schoolName.${s}`) }))} />
+          <Select value={f.school} onChange={(school) => set({ school })} options={SPELL_SCHOOLS.map((s) => ({ id: s, label: t(`workshop.schoolName.${s}`) }))} />
         </Field>
       </div>
       <Field label={t("workshop.spellLists")}>

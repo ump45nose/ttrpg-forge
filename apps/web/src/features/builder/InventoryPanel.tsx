@@ -1,4 +1,4 @@
-import { gearIssues, type Currency, type ItemView } from "@forge/core";
+import { COIN_ORDER, gearIssues, type Currency, type ItemView } from "@forge/core";
 import { AlertTriangle, Backpack, Plus, Shield, Sword, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { ulid } from "ulid";
@@ -10,7 +10,7 @@ import { useNames } from "../common/names";
 import { openCreator, useCanCreate } from "../../app/creator";
 import { useUserEntity } from "../../app/packs";
 import { Stepper } from "../../ui/Stepper";
-import { coinTotals, COIN_ORDER, isCoinItem, itemCoins } from "../common/coins";
+import { coinTotals, isCoinItem, itemCoins } from "../common/coins";
 import { EntitySearch } from "../common/EntitySearch";
 import { equippable, equipWord, itemStat } from "../common/items";
 import { Term } from "../terms/Term";

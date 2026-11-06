@@ -1,4 +1,4 @@
-import { COIN_CP, parseCost, pay, toCp, type Currency, type ItemEntity, type ItemView } from "@forge/core";
+import { COIN_CP, COIN_ORDER, parseCost, pay, toCp, type Currency, type ItemEntity, type ItemView } from "@forge/core";
 import { Coins as CoinsIcon, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
@@ -14,7 +14,7 @@ import { Sheet as Dialog } from "../../ui/Sheet";
 import { Stepper } from "../../ui/Stepper";
 import { Tabs } from "../../ui/Tabs";
 import { toast } from "../../ui/Toast";
-import { coinText, coinTotals, COIN_ORDER, isCoinItem } from "../common/coins";
+import { coinText, coinTotals, isCoinItem } from "../common/coins";
 import { EntitySearch } from "../common/EntitySearch";
 import { useNames } from "../common/names";
 import { usePlay } from "./play";

@@ -1,4 +1,4 @@
-import { gearIssues, makeEvent, type Coin, type Currency, type ItemView, type NewEvent, type ResolvedAction, type Sheet } from "@forge/core";
+import { COIN_ORDER, gearIssues, makeEvent, type Coin, type Currency, type ItemView, type NewEvent, type ResolvedAction, type Sheet } from "@forge/core";
 import { AlertTriangle, Backpack, Coins as CoinsIcon, Gem, Plus, Shield, Sparkles, Store, Sword, Trash2, Wand2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
@@ -14,7 +14,7 @@ import { Input } from "../../ui/Field";
 import { Sheet as Dialog } from "../../ui/Sheet";
 import { Tabs } from "../../ui/Tabs";
 import { toast } from "../../ui/Toast";
-import { COIN_ORDER, isCoinItem } from "../common/coins";
+import { isCoinItem } from "../common/coins";
 import { EntitySearch } from "../common/EntitySearch";
 import { equippable, equipWord, itemStat } from "../common/items";
 import { useNames } from "../common/names";

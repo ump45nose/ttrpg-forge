@@ -1,4 +1,4 @@
-import { ABILITIES, type ActionGrant, type BackgroundEntity, type Entity, type ItemEntity, type SpeciesEntity } from "@forge/core";
+import { ABILITIES, DAMAGE_TYPES, type ActionGrant, type BackgroundEntity, type Entity, type ItemEntity, type SpeciesEntity } from "@forge/core";
 import { Plus, Trash2 } from "lucide-react";
 import { useT } from "../../../app/i18n";
 import { useEngine } from "../../../app/packs";
@@ -8,7 +8,7 @@ import { Input, Textarea } from "../../../ui/Field";
 import { Tabs } from "../../../ui/Tabs";
 import { Field, MultiPick, Select } from "./fields";
 import { ActionForm, MechanicsEditor } from "./MechanicsEditor";
-import { ARMOR_CATEGORIES, DAMAGE_TYPES, EntityTags, ExtraNote, KitEditor, NameFields, useForm, useSkillOptions, WEAPON_CATEGORIES } from "./shared";
+import { ARMOR_CATEGORIES, EntityTags, ExtraNote, KitEditor, NameFields, useForm, useSkillOptions, WEAPON_CATEGORIES } from "./shared";
 import { backgroundToForm, formToBackground, formToItem, formToSpecies, hasOtherKit, itemToForm, localId, MASTERIES, RARITIES, speciesToForm, WEAPON_PROPS, type BackgroundForm, type ItemForm, type SpeciesForm } from "./templates";
 
 /* ---------------- background ---------------- */

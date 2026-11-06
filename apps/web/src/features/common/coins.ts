@@ -1,7 +1,6 @@
 import { COIN_ORDER, type Coin, type Currency, type ItemView } from "@forge/core";
 import type { useT } from "../../app/i18n";
 
-export { COIN_ORDER };
 export const isCoinItem = (id: string) => COIN_ORDER.some((c) => id === `item:${c}`);
 
 /** Coins carried as items (a starting kit's 15 gp). */

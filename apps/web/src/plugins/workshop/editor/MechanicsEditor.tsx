@@ -1,4 +1,4 @@
-import { ABILITIES, GrantSchema, LANGUAGES_5E, type Ability, type ActionGrant, type Activation, type ChoiceGrant, type Grant, type ModifierGrant, type ProficiencyGrant, type ResourceGrant, type SpellGrant } from "@forge/core";
+import { ABILITIES, DAMAGE_TYPES, GrantSchema, LANGUAGES_5E, type Ability, type ActionGrant, type Activation, type ChoiceGrant, type Grant, type ModifierGrant, type ProficiencyGrant, type ResourceGrant, type SpellGrant } from "@forge/core";
 import { ChevronDown, Code2, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
@@ -13,7 +13,7 @@ import { abilityIncrease, choiceLists, FEAT_CATEGORIES, spellLists, withChoiceLi
 import { Field, LocalizedInput, MultiPick, Select, TagList, toFormula } from "./fields";
 import { JsonEditor, JsonGuard, useHold, useJsonScope } from "./JsonEditor";
 import { SoundField } from "../../../features/media/SoundField";
-import { ARMOR_CATEGORIES, DAMAGE_TYPES, EntityTags, useSkillOptions, WEAPON_CATEGORIES } from "./shared";
+import { ARMOR_CATEGORIES, EntityTags, useSkillOptions, WEAPON_CATEGORIES } from "./shared";
 import { L, localId } from "./templates";
 
 /**

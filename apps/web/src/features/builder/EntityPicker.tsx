@@ -37,7 +37,7 @@ export function EntityPicker({ type, current, opsFor, showcase, lead }: Props) {
   const n = useNames();
   const desktop = useIsDesktop();
   const { apply, setFocus, preview } = useBuilder();
-  const entities = useMemo(() => n.engine.reg.all(type) as Entity[], [n.engine, type]);
+  const entities = useMemo(() => n.engine.reg.all(type), [n.engine, type]);
   const [focusId, setFocusId] = useState<string | undefined>(current ?? entities[0]?.id);
   const [hoverId, setHoverId] = useState<string>();
   const shownId = hoverId ?? focusId;
@@ -248,7 +248,7 @@ function Carousel({
   accentStyle,
   onCustom,
 }: {
-  entities: Entity[];
+  entities: readonly Entity[];
   current: string | undefined;
   focused: string | undefined;
   onFocus: (id: string) => void;

@@ -3,8 +3,6 @@ import { keepL, L, plain } from "./templates";
 
 /* ───────────── spells ───────────── */
 
-export const SCHOOLS = SPELL_SCHOOLS;
-
 export const CAST_TEXT: Partial<Record<Activation, [string, string]>> = {
   action: ["Action", "动作"],
   bonus: ["Bonus Action", "附赠动作"],
@@ -55,7 +53,7 @@ const componentsText = (f: Pick<SpellForm, "v" | "s" | "m" | "material">) =>
   [f.v && "V", f.s && "S", f.m && (f.material.trim() ? `M (${f.material.trim()})` : "M")].filter(Boolean).join(", ");
 
 /** Tags spells carry that aren't class lists. */
-const NON_LIST = new Set<string>([...SCHOOLS, "concentration", "ritual", "homebrew"]);
+const NON_LIST = new Set<string>([...SPELL_SCHOOLS, "concentration", "ritual", "homebrew"]);
 
 export function spellToForm(e: SpellEntity | undefined, locale: "en" | "zh"): SpellForm {
   const a = e?.action;
@@ -103,7 +101,7 @@ export function formToSpell(f: SpellForm, base: SpellEntity | undefined, locale:
   else delete upcast.damage;
   const castDefault = CAST_TEXT[f.activation];
   const castingTime = castDefault && (f.castingTime === castDefault[0] || f.castingTime === castDefault[1]) ? L2(castDefault) : (keepL(base?.castingTime, locale, f.castingTime) ?? L("—"));
-  const extraTags = (base?.tags ?? []).filter((t) => NON_LIST.has(t) && !SCHOOLS.includes(t as never) && t !== "concentration" && t !== "ritual");
+  const extraTags = (base?.tags ?? []).filter((t) => NON_LIST.has(t) && !SPELL_SCHOOLS.includes(t as never) && t !== "concentration" && t !== "ritual");
   return {
     ...(base ?? {}),
     id: f.id,
