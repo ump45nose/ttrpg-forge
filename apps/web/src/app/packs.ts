@@ -1,7 +1,6 @@
 import { loadPhb2024 } from "@forge/pack-phb2024";
 import { srd52 } from "@forge/pack-srd52";
 import { Engine, type Entity, type RulePack } from "@forge/core";
-import { useMemo } from "react";
 import { create } from "zustand";
 import { toast } from "../ui/Toast";
 import { db, type StoredPack } from "./db";
@@ -90,7 +89,6 @@ export const usePacks = create<PackStore>()((set, get) => ({
   },
 }));
 
-/** SRD always; the 2024 PHB only when its data was generated locally (see packs/phb-2024). */
 /** Delete a pack at once, with a few seconds to take it back (nothing else is lost: it's put back whole). */
 export async function removePackUndoable(p: StoredPack, name: string) {
   await usePacks.getState().remove(p.id);
@@ -109,6 +107,7 @@ export async function setLocalPointBuy(pb: { max: number; budget: number } | nul
   await st.save({ ...cur, pack: { ...cur.pack, systemConfig } });
 }
 
+/** SRD always; the 2024 PHB only when its data was generated locally (see packs/phb-2024). */
 export const BASE_PACKS: RulePack[] = [srd52];
 
 /** Adds the PHB (a separate chunk) before the first render, so no character ever sees it missing. */
@@ -127,17 +126,21 @@ export function isBaseEntity(id: string): boolean {
   return baseIdCache.ids.has(id);
 }
 
-/** One engine over: base SRD → plugin packs → user packs in order → local homebrew. */
-export function useEngine(): Engine {
-  const rev = useHostRevision();
-  const user = usePacks((s) => s.packs);
-  return useMemo(() => {
+let engineCache: { rev: number; user: StoredPack[]; base: number; engine: Engine } | undefined;
+/** Built once per plugin revision (`rev`), user pack list and base pack count, then shared by every caller. */
+export function engineFor(rev: number, user: StoredPack[]): Engine {
+  if (engineCache?.rev !== rev || engineCache.user !== user || engineCache.base !== BASE_PACKS.length) {
     const enabledUser = orderedPacks(user)
       .filter((p) => p.enabled)
       .map((p) => p.pack);
-    return new Engine([...BASE_PACKS, ...host.get("rulePacks"), ...enabledUser]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rev, user]);
+    engineCache = { rev, user, base: BASE_PACKS.length, engine: new Engine([...BASE_PACKS, ...host.get("rulePacks"), ...enabledUser]) };
+  }
+  return engineCache.engine;
+}
+
+/** One engine over: base SRD → plugin packs → user packs in order → local homebrew. */
+export function useEngine(): Engine {
+  return engineFor(useHostRevision(), usePacks((s) => s.packs));
 }
 
 /** Id of the user pack (local homebrew, house rules, imports) that currently provides an entity, if any. */
