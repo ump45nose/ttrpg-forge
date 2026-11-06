@@ -9,7 +9,7 @@ import { Tabs } from "../../../ui/Tabs";
 import { Field, MultiPick, Select } from "./fields";
 import { ActionForm, MechanicsEditor } from "./MechanicsEditor";
 import { DAMAGE_TYPES, EntityTags, ExtraNote, KitEditor, NameFields, useForm, useSkillOptions } from "./shared";
-import { backgroundToForm, formToBackground, formToItem, formToSpecies, hasOtherKit, itemToForm, MASTERIES, RARITIES, speciesToForm, WEAPON_PROPS, type BackgroundForm, type ItemForm, type SpeciesForm } from "./templates";
+import { backgroundToForm, formToBackground, formToItem, formToSpecies, hasOtherKit, itemToForm, localId, MASTERIES, RARITIES, speciesToForm, WEAPON_PROPS, type BackgroundForm, type ItemForm, type SpeciesForm } from "./templates";
 
 /* ---------------- background ---------------- */
 
@@ -18,7 +18,7 @@ export function BackgroundFormView({ e, locale, onChange }: { e: BackgroundEntit
   const n = useNames();
   const engine = useEngine();
   const skills = useSkillOptions();
-  const [f, set] = useForm<BackgroundForm>(() => backgroundToForm(e, locale), (x) => ({ ...formToBackground(x), source: e.source }), onChange);
+  const [f, set] = useForm<BackgroundForm>(() => backgroundToForm(e, locale), (x) => formToBackground(x, e, locale), onChange);
   const isTool = (id: string) => engine.reg.getOf("item", id)?.itemType === "tool";
 
   return (
@@ -60,7 +60,7 @@ export function SpeciesFormView({ e, locale, onChange }: { e: SpeciesEntity; loc
   const t = useT();
   const n = useNames();
   const skills = useSkillOptions();
-  const [f, set] = useForm<SpeciesForm>(() => speciesToForm(e, locale), (x) => ({ ...formToSpecies(x), source: e.source }), onChange);
+  const [f, set] = useForm<SpeciesForm>(() => speciesToForm(e, locale), (x) => formToSpecies(x, e, locale), onChange);
   const setTrait = (i: number, p: Partial<SpeciesForm["traits"][number]>) => set({ traits: f.traits.map((tr, j) => (j === i ? { ...tr, ...p } : tr)) });
 
   return (
@@ -93,7 +93,7 @@ export function SpeciesFormView({ e, locale, onChange }: { e: SpeciesEntity; loc
       <Field label={t("homebrew.traits")}>
         <div className="space-y-2">
           {f.traits.map((tr, i) => (
-            <div key={i} className="space-y-2 rounded-xl border border-line bg-surface/50 p-3">
+            <div key={tr.id} className="space-y-2 rounded-xl border border-line bg-surface/50 p-3">
               <div className="flex gap-2">
                 <Input value={tr.name} placeholder={t("homebrew.traitName")} onChange={(ev) => setTrait(i, { name: ev.target.value })} />
                 <Button variant="ghost" size="sm" aria-label={t("common.remove")} onClick={() => set({ traits: f.traits.filter((_, j) => j !== i) })}>
@@ -103,7 +103,7 @@ export function SpeciesFormView({ e, locale, onChange }: { e: SpeciesEntity; loc
               <Textarea rows={2} value={tr.text} placeholder={t("homebrew.traitText")} onChange={(ev) => setTrait(i, { text: ev.target.value })} />
             </div>
           ))}
-          <Button variant="secondary" size="sm" onClick={() => set({ traits: [...f.traits, { name: "", text: "" }] })}>
+          <Button variant="secondary" size="sm" onClick={() => set({ traits: [...f.traits, { id: localId("trait"), name: "", text: "" }] })}>
             <Plus size={14} /> {t("homebrew.addTrait")}
           </Button>
         </div>

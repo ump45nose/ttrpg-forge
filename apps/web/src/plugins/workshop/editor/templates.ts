@@ -1,5 +1,7 @@
-import type { Ability, BackgroundEntity, Entity, Grant, ItemEntity, LocalizedText, SpeciesEntity } from "@forge/core";
+import type { Ability, BackgroundEntity, ChoiceGrant, ChoiceSource, Entity, FeatureGrant, Grant, ItemEntity, LocalizedText, ModifierGrant, SpeciesEntity, SpellGrant } from "@forge/core";
 import { ulid } from "ulid";
+import { en } from "../../../locales/en";
+import { zh } from "../../../locales/zh";
 
 /**
  * Form <-> entity conversion for the structured homebrew editor. Anything the
@@ -28,8 +30,11 @@ export function setL(prev: LocalizedText | undefined, locale: "en" | "zh", value
 export const keepL = (prev: LocalizedText | undefined, locale: "en" | "zh", value: string): LocalizedText | undefined =>
   prev !== undefined && plain(prev, locale) === value ? prev : setL(prev, locale, value);
 
-/** Local ids start with a letter after each hyphen so they work inside formula refs (@class.local-h….level). */
-export const newLocalId = (type: string) => `${type}:local-h${ulid().toLowerCase().slice(-9)}`;
+/** Each hyphen is followed by a letter so ids work inside formula refs (@class.local-h….level). */
+const fresh = () => `h${ulid().toLowerCase().slice(-9)}`;
+export const newLocalId = (type: string) => `${type}:local-${fresh()}`;
+/** Id for a part of an entity (trait, feature, resource, choice...). */
+export const localId = (prefix: string) => `${prefix}-${fresh()}`;
 
 export interface Kit {
   item: string;
@@ -102,49 +107,62 @@ export interface BackgroundForm extends KitForm {
 /** An equipment choice the kit fields can't model: it's kept in `extra`, and the form offers no second one. */
 export const hasOtherKit = (f: BackgroundForm) => f.extra.some((g) => g.type === "choice" && g.id === "equipment");
 
+type AbilityChoice = ChoiceGrant & { from: Extract<ChoiceSource, { kind: "ability" }> };
+const isAbilityChoice = (g: Grant): g is AbilityChoice => g.type === "choice" && g.from.kind === "ability";
+
 export function backgroundToForm(e: BackgroundEntity | undefined, locale: "en" | "zh"): BackgroundForm {
   const f: BackgroundForm = { id: e?.id ?? newLocalId("background"), name: plain(e?.name, locale), summary: plain(e?.summary, locale), text: plain(e?.text, locale), abilities: [], feat: "", skills: [], tools: [], kit: [], kitGold: 0, altGold: e ? 0 : 50, extra: [], accent: e?.accent };
+  const ability = e?.grants?.find(isAbilityChoice);
   const kit = e?.grants?.find((g) => parseKit(g));
   for (const g of e?.grants ?? []) {
-    if (g.type === "choice" && g.from.kind === "ability") f.abilities = [...g.from.abilities];
+    if (g === ability) f.abilities = [...ability.from.abilities];
     else if (g.type === "grant" && g.entity.startsWith("feat:") && !f.feat) f.feat = g.entity;
-    else if (g.type === "proficiency" && g.kind === "skill") f.skills.push(g.key);
-    else if (g.type === "proficiency" && g.kind === "tool") f.tools.push(g.key);
+    else if (g.type === "proficiency" && g.kind === "skill" && !g.level) f.skills.push(g.key);
+    else if (g.type === "proficiency" && g.kind === "tool" && !g.level) f.tools.push(g.key);
     else if (g === kit) Object.assign(f, parseKit(g));
     else f.extra.push(g);
   }
   return f;
 }
 
-export function formToBackground(f: BackgroundForm): BackgroundEntity {
+/** `base` is the entity the form was read from: what the form didn't change (other language, tags, choice ids and names) is kept. */
+export function formToBackground(f: BackgroundForm, base?: BackgroundEntity, locale: "en" | "zh" = "zh"): BackgroundEntity {
   const grants: Grant[] = [];
+  const ability = base?.grants?.find(isAbilityChoice);
   if (f.abilities.length)
-    grants.push({
-      type: "choice",
-      id: "ability",
-      name: { en: "Ability Scores", zh: "属性值" },
-      text: { en: "Increase one score by 2 and another by 1, or three scores by 1 (max 20).", zh: "一项属性 +2、另一项 +1，或三项各 +1（上限 20）。" },
-      count: 1,
-      from: { kind: "ability", abilities: f.abilities, patterns: [[2, 1], [1, 1, 1]], cap: 20 },
-    });
+    grants.push(
+      ability
+        ? { ...ability, from: { ...ability.from, abilities: f.abilities } }
+        : {
+            type: "choice",
+            id: "ability",
+            name: { en: "Ability Scores", zh: "属性值" },
+            text: { en: "Increase one score by 2 and another by 1, or three scores by 1 (max 20).", zh: "一项属性 +2、另一项 +1，或三项各 +1（上限 20）。" },
+            count: 1,
+            from: { kind: "ability", abilities: f.abilities, patterns: [[2, 1], [1, 1, 1]], cap: 20 },
+          },
+    );
   if (f.feat) grants.push({ type: "grant", entity: f.feat });
   for (const key of f.skills) grants.push({ type: "proficiency", kind: "skill", key });
   for (const key of f.tools) grants.push({ type: "proficiency", kind: "tool", key });
-  if ((f.kit.length || f.kitGold || f.altGold) && !hasOtherKit(f)) grants.push(kitGrant(f));
+  if ((f.kit.length || f.kitGold || f.altGold) && !hasOtherKit(f)) grants.push(kitGrant(f, base?.grants?.find((g) => parseKit(g))));
   grants.push(...f.extra);
   return {
+    ...base,
     id: f.id,
     type: "background",
-    name: L(f.name || "?"),
-    summary: f.summary ? L(f.summary) : undefined,
-    text: f.text ? L(f.text) : undefined,
+    name: keepL(base?.name, locale, f.name) ?? L("?"),
+    summary: keepL(base?.summary, locale, f.summary),
+    text: keepL(base?.text, locale, f.text),
     accent: f.accent,
-    tags: ["homebrew"],
+    tags: base ? base.tags : ["homebrew"],
     grants,
   };
 }
 
 export interface Trait {
+  /** The feature's id: an official trait keeps its id, tags and other-language text when edited. */
+  id: string;
   name: string;
   text: string;
 }
@@ -166,41 +184,63 @@ export interface SpeciesForm {
 }
 
 const SIZE_NAMES = { small: ["Small", "小型"], medium: ["Medium", "中型"], large: ["Large", "大型"] } as const;
+const sizesOf = (size: LocalizedText | undefined) => {
+  const text = (typeof size === "object" ? size.en : (size ?? "Medium")).toLowerCase();
+  return (["small", "medium", "large"] as const).filter((s) => text.includes(s));
+};
+
+const isDarkvision = (g: Grant): g is ModifierGrant => g.type === "modifier" && g.target === "sense.darkvision" && typeof g.value === "number";
+const isInnateSpell = (g: Grant): g is SpellGrant => g.type === "spell" && !g.minLevel && !g.free;
+const isTrait = (g: Grant): g is FeatureGrant => g.type === "feature" && !g.grants?.length && !g.minLevel;
+
+/** "Resistance: Fire" / "抗性：火焰". */
+const resistLabel = (d: string): LocalizedText => ({ en: `Resistance: ${(en.damage as Record<string, string>)[d] ?? d}`, zh: `抗性：${(zh.damage as Record<string, string>)[d] ?? d}` });
 
 export function speciesToForm(e: SpeciesEntity | undefined, locale: "en" | "zh"): SpeciesForm {
-  const sizeText = typeof e?.size === "object" ? e.size.en : (e?.size ?? "Medium");
-  const sizes = (["small", "medium", "large"] as const).filter((s) => sizeText.toLowerCase().includes(s));
+  const sizes = sizesOf(e?.size);
   const f: SpeciesForm = { id: e?.id ?? newLocalId("species"), name: plain(e?.name, locale), summary: plain(e?.summary, locale), text: plain(e?.text, locale), sizes: sizes.length ? [...sizes] : ["medium"], speed: e?.speed ?? 30, darkvision: 0, skills: [], resist: [], spells: [], traits: [], extra: [], accent: e?.accent };
+  const darkvision = e?.grants?.find(isDarkvision);
   for (const g of e?.grants ?? []) {
-    if (g.type === "modifier" && g.target === "sense.darkvision" && typeof g.value === "number") f.darkvision = g.value;
-    else if (g.type === "proficiency" && g.kind === "skill") f.skills.push(g.key);
+    if (g === darkvision) f.darkvision = darkvision.value as number;
+    else if (g.type === "proficiency" && g.kind === "skill" && !g.level) f.skills.push(g.key);
     else if (g.type === "tag" && g.tag.startsWith("resist:")) f.resist.push(g.tag.slice(7));
-    else if (g.type === "spell" && !g.minLevel && !g.free) f.spells.push(g.spell);
-    else if (g.type === "feature" && !g.grants?.length && !g.minLevel) f.traits.push({ name: plain(g.name, locale), text: plain(g.text, locale) });
+    else if (isInnateSpell(g)) f.spells.push(g.spell);
+    else if (isTrait(g)) f.traits.push({ id: g.id, name: plain(g.name, locale), text: plain(g.text, locale) });
     else f.extra.push(g);
   }
   return f;
 }
 
-export function formToSpecies(f: SpeciesForm): SpeciesEntity {
+/** `base` is the entity the form was read from: what the form didn't change (other language, tags, trait ids, labels) is kept. */
+export function formToSpecies(f: SpeciesForm, base?: SpeciesEntity, locale: "en" | "zh" = "zh"): SpeciesEntity {
+  const old = base?.grants ?? [];
   const grants: Grant[] = [];
-  if (f.darkvision > 0) grants.push({ type: "modifier", target: "sense.darkvision", op: "atLeast", value: f.darkvision, label: { en: "Darkvision", zh: "黑暗视觉" } });
+  const darkvision = old.find(isDarkvision);
+  if (f.darkvision > 0) grants.push(darkvision ? { ...darkvision, value: f.darkvision } : { type: "modifier", target: "sense.darkvision", op: "atLeast", value: f.darkvision, label: { en: "Darkvision", zh: "黑暗视觉" } });
   for (const key of f.skills) grants.push({ type: "proficiency", kind: "skill", key });
-  for (const d of f.resist) grants.push({ type: "tag", tag: `resist:${d}`, label: { en: `Resistance: ${d}`, zh: `抗性：${d}` } });
-  for (const s of f.spells) grants.push({ type: "spell", spell: s, alwaysPrepared: true });
-  f.traits.forEach((tr, i) => tr.name && grants.push({ type: "feature", id: `trait-${i + 1}`, name: L(tr.name), text: tr.text ? L(tr.text) : undefined }));
+  for (const d of f.resist) grants.push(old.find((g) => g.type === "tag" && g.tag === `resist:${d}`) ?? { type: "tag", tag: `resist:${d}`, label: resistLabel(d) });
+  for (const s of f.spells) grants.push(old.find((g) => isInnateSpell(g) && g.spell === s) ?? { type: "spell", spell: s, alwaysPrepared: true });
+  for (const tr of f.traits) {
+    const prev = old.find((g): g is FeatureGrant => isTrait(g) && g.id === tr.id);
+    const name = keepL(prev?.name, locale, tr.name);
+    // a trait not named in any language isn't one yet
+    if (!name || (!plain(name, "en") && !plain(name, "zh"))) continue;
+    grants.push({ ...prev, type: "feature", id: tr.id, name, text: keepL(prev?.text, locale, tr.text) });
+  }
   grants.push(...f.extra);
   const sizes = f.sizes.length ? f.sizes : (["medium"] as const);
+  const sameSizes = !!base && sizesOf(base.size).join() === sizes.join();
   return {
+    ...base,
     id: f.id,
     type: "species",
-    name: L(f.name || "?"),
-    summary: f.summary ? L(f.summary) : undefined,
-    text: f.text ? L(f.text) : undefined,
-    size: { en: sizes.map((s) => SIZE_NAMES[s][0]).join(" or "), zh: sizes.map((s) => SIZE_NAMES[s][1]).join("或") },
+    name: keepL(base?.name, locale, f.name) ?? L("?"),
+    summary: keepL(base?.summary, locale, f.summary),
+    text: keepL(base?.text, locale, f.text),
+    size: sameSizes ? base.size : { en: sizes.map((s) => SIZE_NAMES[s][0]).join(" or "), zh: sizes.map((s) => SIZE_NAMES[s][1]).join("或") },
     speed: f.speed,
     accent: f.accent,
-    tags: ["homebrew"],
+    tags: base ? base.tags : ["homebrew"],
     grants,
   };
 }
@@ -267,7 +307,7 @@ export function itemToForm(e: ItemEntity | undefined, locale: "en" | "zh"): Item
 }
 
 export function formToItem(f: ItemForm, base?: ItemEntity, locale: "en" | "zh" = "zh"): ItemEntity {
-  const keptTags = (base?.tags ?? []).filter((t) => !t.startsWith("rarity:") && t !== "attunement" && t !== "magic" && !["gear", "weapon", "armor", "tool", "homebrew"].includes(t));
+  const keptTags = (base?.tags ?? []).filter((t) => !t.startsWith("rarity:") && !["attunement", "magic", "consumable", "gear", "weapon", "armor", "tool", "homebrew"].includes(t));
   const tags = [...new Set(["homebrew", f.itemType, ...keptTags, ...(f.rarity ? ["magic", `rarity:${f.rarity}`] : []), ...(f.attunement ? ["attunement"] : [])])];
   const out: ItemEntity = {
     ...(base ?? {}),

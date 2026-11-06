@@ -78,6 +78,48 @@ describe("homebrew templates", () => {
   });
 });
 
+describe("editing official content", () => {
+  it("an untouched official background or species saves back unchanged", () => {
+    // (grants the form models come first; order doesn't matter)
+    const norm = (e: BackgroundEntity | SpeciesEntity) => ({ ...e, grants: (e.grants ?? []).map((g) => JSON.stringify(g)).sort() });
+    for (const bg of base.reg.all("background")) expect(norm(formToBackground(backgroundToForm(bg, "zh"), bg, "zh")), bg.id).toEqual(norm(bg));
+    for (const sp of base.reg.all("species")) expect(norm(formToSpecies(speciesToForm(sp, "en"), sp, "en")), sp.id).toEqual(norm(sp));
+  });
+
+  it("an edited official background keeps the other language, its tags and its choices", () => {
+    const back = formToBackground({ ...backgroundToForm(acolyte, "zh"), summary: "在神殿里长大。", skills: ["insight", "history"] }, acolyte, "zh");
+    expect(back.name).toEqual(acolyte.name);
+    expect(back.summary).toEqual({ en: localize(acolyte.summary, "en"), zh: "在神殿里长大。" });
+    expect(back.tags).toEqual(acolyte.tags);
+    expect(back.grants!.filter((g) => g.type === "choice")).toEqual(acolyte.grants!.filter((g) => g.type === "choice"));
+  });
+
+  it("editing an official species' traits keeps their ids, tags and English text", () => {
+    const halfling = base.reg.getOf("species", "species:halfling")!;
+    const f = speciesToForm(halfling, "zh");
+    const traits = f.traits.filter((tr) => tr.id !== "brave").map((tr) => (tr.id === "luck" ? { ...tr, name: "好运" } : tr));
+    const back = formToSpecies({ ...f, traits }, halfling, "zh");
+    const features = back.grants!.filter((g) => g.type === "feature");
+    expect(features.map((g) => g.id)).toEqual(["halfling-nimbleness", "luck", "naturally-stealthy"]);
+    const luck = features.find((g) => g.id === "luck")!;
+    const was = halfling.grants!.find((g) => g.type === "feature" && g.id === "luck")!;
+    expect(luck).toEqual({ ...was, name: { en: "Luck", zh: "好运" } });
+    expect(luck.tags).toEqual(["reroll-1"]);
+    expect(back.name).toEqual(halfling.name);
+  });
+
+  it("resistances get readable labels in both languages", () => {
+    const sp = formToSpecies({ ...speciesToForm(undefined, "zh"), name: "火裔", resist: ["fire"] });
+    expect(sp.grants).toContainEqual({ type: "tag", tag: "resist:fire", label: { en: "Resistance: Fire", zh: "抗性：火焰" } });
+  });
+
+  it("re-saving a consumable item doesn't add its tag again", () => {
+    const potion = formToItem({ ...itemToForm(undefined, "zh"), name: "药水", consumable: true });
+    const again = formToItem(itemToForm(potion, "zh"), potion, "zh");
+    expect(again.tags!.filter((x) => x === "consumable")).toEqual(["consumable"]);
+  });
+});
+
 describe("bilingual text", () => {
   it("editing one language keeps the other's; text without a translation stays one string", () => {
     expect(setL({ en: "Rage", zh: "狂暴" }, "zh", "怒火")).toEqual({ en: "Rage", zh: "怒火" });
