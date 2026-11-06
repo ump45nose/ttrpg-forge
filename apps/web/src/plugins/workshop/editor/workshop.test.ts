@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { autofill, quickBuild } from "../../../../../../packs/srd-5.2.1/test/autofill";
 import { classToForm, defaultCaster, defaultClassForm, formToClass, formToSubclass, levelsAboveMax, parseTable, reparentTags, slugOf, subclassToForm, tableFormula } from "./classTemplate";
 import { choiceLists, featToForm, formToFeat, formToSpell, spellLists, spellToForm, withChoiceLists } from "./contentTemplates";
-import { ignoredKeys } from "./check";
+import { checkEntity, checkUserPack, ignoredKeys } from "./check";
 import { blankEntity, cloneEntity, WORKSHOP_TYPES } from "./factory";
 import { parseKit } from "./templates";
 
@@ -161,6 +161,38 @@ describe("workshop: saving", () => {
     expect(ignoredKeys(typo, EntitySchema.parse(typo))).toEqual(["action.damge", "levle"]);
     const json = JSON.parse(JSON.stringify(srd52.entities));
     expect(json.flatMap((e: unknown) => ignoredKeys(e, EntitySchema.parse(e)))).toEqual([]);
+  });
+
+  it("lets new content of every type save without complaints", () => {
+    for (const type of WORKSHOP_TYPES) for (const locale of ["zh", "en"] as const) expect(checkEntity(blankEntity(type, undefined, locale), base.reg.packs), type).toEqual({ errors: [], warnings: [], empty: [] });
+  });
+
+  it("stops saving on unpicked references, missing ones and broken formulas", () => {
+    const feat = blankEntity("feat", undefined, "zh");
+    const c = checkEntity(
+      {
+        ...feat,
+        grants: [
+          { type: "spell", spell: "" },
+          { type: "spell", spell: "spell:nope" },
+          { type: "modifier", target: "ac", value: "1 +" },
+          { type: "feature", id: "f-x", name: "X", grants: [{ type: "item", item: "" }] },
+        ],
+      } as Entity,
+      base.reg.packs,
+    );
+    expect(c.empty).toEqual([{ where: feat.id, type: "spell" }, { where: `${feat.id} › f-x`, type: "item" }]);
+    expect(c.errors).toEqual([`${feat.id}: spell:nope does not exist`, expect.stringContaining(`${feat.id} modifier ac:`)]);
+  });
+
+  it("only blocks a pack on problems the edit brings in", () => {
+    const old = { ...blankEntity("feat", undefined, "zh"), id: "feat:old", grants: [{ type: "grant", entity: "feat:gone" }, { type: "spell", spell: "" }] } as Entity;
+    const stored = local([old]);
+    expect(checkUserPack(stored, stored, base.reg.packs)).toEqual({ errors: [], warnings: ["feat:old: feat:gone does not exist"], empty: [] });
+    const added = { ...blankEntity("feat", undefined, "zh"), id: "feat:new", grants: [{ type: "modifier", target: "ac", value: "(" }] } as Entity;
+    const c = checkUserPack({ ...stored, entities: [old, added] }, stored, base.reg.packs);
+    expect(c.errors).toEqual([expect.stringContaining("feat:new modifier ac:")]);
+    expect(c.warnings).toContain("feat:old: feat:gone does not exist");
   });
 });
 

@@ -5,6 +5,8 @@ import { EntitySearch } from "../../../features/common/EntitySearch";
 import { useNames } from "../../../features/common/names";
 import { Input, Textarea } from "../../../ui/Field";
 import { Stepper } from "../../../ui/Stepper";
+import { toast } from "../../../ui/Toast";
+import type { SaveCheck } from "./check";
 import { Field, TagList } from "./fields";
 import type { Kit } from "./templates";
 
@@ -15,7 +17,34 @@ export const parseEntity = (v: unknown) => {
   return r.success ? ({ ok: true, value: r.data as Entity } as const) : ({ ok: false, errors: r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) } as const);
 };
 
-/** Structured editor for local homebrew content, with a raw JSON fallback. */
+/** Toasts for the save check: errors stop the save, warnings come with the "saved" toast. */
+export function useCheckToasts() {
+  const t = useT();
+  const list = (title: string, lines: string[]) => (
+    <div className="space-y-1">
+      <div className="font-medium">{title}</div>
+      <ul className="list-disc space-y-0.5 pl-4 text-xs text-ink-2">
+        {lines.slice(0, 4).map((x, i) => (
+          <li key={i} className="break-words">{x}</li>
+        ))}
+        {lines.length > 4 && <li>{t("workshop.moreNotes", { n: lines.length - 4 })}</li>}
+      </ul>
+    </div>
+  );
+  return {
+    /** Shows what must be fixed; true when there is anything. */
+    blocked(c: SaveCheck) {
+      const lines = [...c.empty.map((x) => t("workshop.emptyRef", { where: x.where, what: t(`workshop.grant.${x.type}`) })), ...c.errors];
+      if (lines.length) toast({ content: list(t("workshop.checkFailed"), lines), tone: "bad" }, 10000);
+      return lines.length > 0;
+    },
+    saved(name: string, c: SaveCheck) {
+      if (c.warnings.length) toast({ content: list(t("workshop.savedWithNotes", { name }), c.warnings), tone: "accent" }, 10000);
+      else toast({ content: `${name} ✓`, tone: "good" });
+    },
+  };
+}
+
 /* ---------------- shared bits ---------------- */
 
 /** Form state lives here (so half-filled rows survive); every edit is pushed out as an entity. */

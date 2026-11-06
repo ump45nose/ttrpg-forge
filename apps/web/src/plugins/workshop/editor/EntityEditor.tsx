@@ -8,13 +8,14 @@ import { Button } from "../../../ui/Button";
 import { Sheet } from "../../../ui/Sheet";
 import { Tabs } from "../../../ui/Tabs";
 import { toast } from "../../../ui/Toast";
+import { checkEntity } from "./check";
 import { blankEntity, cloneEntity, isWorkshopType, overrideEntity } from "./factory";
 import { Field, Select, useLocale } from "./fields";
 import { JsonEditor, JsonGuard, useHold, useJsonGuard } from "./JsonEditor";
 import { MediaFields } from "./MediaFields";
 import { BackgroundFormView, ItemFormView, SpeciesFormView } from "./originForms";
 import { ClassFormView, FeatFormView, RuleFormView, SpellFormView, SubclassFormView } from "./ruleForms";
-import { parseEntity } from "./shared";
+import { parseEntity, useCheckToasts } from "./shared";
 import { confirmDialog } from "../../../ui/Confirm";
 
 /** Packs the user can write into: the built-in homebrew pack and house-rule packs made in the app. */
@@ -53,6 +54,7 @@ export function EntityEditor({ req, onClose }: { req: CreateRequest | null; onCl
   // invalid JSON must never "save" the last valid version and close: keep the text, refuse to save
   const guard = useJsonGuard();
   const hold = useHold(guard.holding);
+  const checks = useCheckToasts();
   // unsaved work: the entity as it was opened, and whether the user has touched anything since
   const [baseline, setBaseline] = useState("");
   // a ref, not state: re-rendering in the middle of an input event would undo the keystroke
@@ -95,8 +97,12 @@ export function EntityEditor({ req, onClose }: { req: CreateRequest | null; onCl
     if (!name || name === "?") return toast({ content: t("homebrew.nameRequired"), tone: "bad" });
     const r = parseEntity(withMedia);
     if (!r.ok) return toast({ content: r.errors[0], tone: "bad" }, 6000);
+    // a disabled pack isn't loaded, but what's saved into it may point at its other entries
+    const into = writable.find((p) => p.id === target);
+    const c = checkEntity(r.value, into && !engine.reg.packs.some((p) => p.id === into.id) ? [...engine.reg.packs, into.pack] : engine.reg.packs);
+    if (checks.blocked(c)) return;
     await upsertIn(target, r.value);
-    toast({ content: `${l(r.value.name, { mono: true })} ✓`, tone: "good" });
+    checks.saved(l(r.value.name, { mono: true }), c);
     req.onSaved?.(r.value);
     onClose();
   };

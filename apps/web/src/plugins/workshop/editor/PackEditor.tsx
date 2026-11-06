@@ -9,7 +9,9 @@ import { Input, Label } from "../../../ui/Field";
 import { Sheet } from "../../../ui/Sheet";
 import { Tabs } from "../../../ui/Tabs";
 import { toast } from "../../../ui/Toast";
+import { checkUserPack } from "./check";
 import { JsonEditor, useJsonGuard } from "./JsonEditor";
+import { useCheckToasts } from "./shared";
 import { confirmDialog } from "../../../ui/Confirm";
 
 /** Edit a user pack: common house-rule numbers as a form, anything else as JSON. */
@@ -17,7 +19,9 @@ export function PackEditor({ stored, onClose }: { stored: StoredPack | undefined
   const t = useT();
   const l = useL();
   const save = usePacks((s) => s.save);
-  const sys = useEngine().reg.system;
+  const engine = useEngine();
+  const sys = engine.reg.system;
+  const checks = useCheckToasts();
   const [tab, setTab] = useState<"rules" | "json">("rules");
   const [draft, setDraft] = useState<RulePack | undefined>(stored?.pack);
   const guard = useJsonGuard();
@@ -57,8 +61,12 @@ export function PackEditor({ stored, onClose }: { stored: StoredPack | undefined
           className="w-full"
           disabled={guard.invalid}
           onClick={async () => {
+            const r = parseRulePack(draft);
+            if (!r.ok) return toast({ content: r.errors[0], tone: "bad" }, 6000);
+            const c = checkUserPack(r.value, stored.pack, engine.reg.packs);
+            if (checks.blocked(c)) return;
             await save({ ...stored, pack: draft });
-            toast({ content: t("common.save") + " ✓", tone: "good" });
+            checks.saved(l(draft.name, { mono: true }), c);
             onClose();
           }}
         >
