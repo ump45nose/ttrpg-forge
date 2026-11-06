@@ -66,10 +66,16 @@ export function initialPlayState(): PlayState {
   };
 }
 
+/** Each event once, at its first position: merged logs and double taps repeat events. */
+function uniqueEvents(events: PlayEvent[]): PlayEvent[] {
+  const seen = new Set<string>();
+  return events.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)));
+}
+
 /** Event ids that are currently reverted (toggle semantics: reverting a revert = redo). */
 export function revertedIds(events: PlayEvent[]): Set<string> {
   const reverted = new Set<string>();
-  for (const e of events) {
+  for (const e of uniqueEvents(events)) {
     if (e.type !== "revert") continue;
     if (reverted.has(e.target)) reverted.delete(e.target);
     else reverted.add(e.target);
@@ -78,8 +84,7 @@ export function revertedIds(events: PlayEvent[]): Set<string> {
 }
 
 export function effectiveEvents(events: PlayEvent[]): PlayEvent[] {
-  const seen = new Set<string>();
-  const unique = events.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)));
+  const unique = uniqueEvents(events);
   const reverted = revertedIds(unique);
   return unique.filter((e) => e.type !== "revert" && !reverted.has(e.id));
 }
@@ -474,7 +479,8 @@ export function makeEvent(e: NewEvent, now = Date.now()): PlayEvent {
 const passive = (e: PlayEvent) => e.type === "roll" || e.type === "note";
 
 /** The event an "undo" should revert, if any. */
-export function undoTarget(events: PlayEvent[]): string | undefined {
+export function undoTarget(log: PlayEvent[]): string | undefined {
+  const events = uniqueEvents(log);
   const reverted = revertedIds(events);
   for (let i = events.length - 1; i >= 0; i--) {
     const e = events[i]!;
@@ -485,7 +491,8 @@ export function undoTarget(events: PlayEvent[]): string | undefined {
 }
 
 /** The event a "redo" should restore: the most recent undo, as long as nothing new happened since. */
-export function redoTarget(events: PlayEvent[]): string | undefined {
+export function redoTarget(log: PlayEvent[]): string | undefined {
+  const events = uniqueEvents(log);
   const reverted = revertedIds(events);
   for (let i = events.length - 1; i >= 0; i--) {
     const e = events[i]!;

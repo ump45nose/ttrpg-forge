@@ -10,6 +10,7 @@ import {
   makeEvent,
   redoTarget,
   resourceRemaining,
+  revertedIds,
   slotsRemaining,
   undoTarget,
   type Character,
@@ -211,5 +212,19 @@ describe("play: undo / redo / idempotency", () => {
     const e = push(c, { type: "hp.damage", amount: 2 });
     c.play.push({ ...e });
     expect(engine.play(c).state.damage).toBe(2);
+  });
+
+  it("undo / redo read duplicates the way replay does", () => {
+    const c = character("class:fighter", 1);
+    const a = push(c, { type: "hp.damage", amount: 2 });
+    const b = push(c, { type: "hp.damage", amount: 3 });
+    c.play.push({ ...a });
+    expect(undoTarget(c.play)).toBe(b.id);
+    const undo = push(c, { type: "revert", target: b.id });
+    c.play.push({ ...undo });
+    expect(engine.play(c).state.damage).toBe(2);
+    expect(undoTarget(c.play)).toBe(a.id);
+    expect(redoTarget(c.play)).toBe(b.id);
+    expect(revertedIds(c.play)).toEqual(new Set([b.id]));
   });
 });
