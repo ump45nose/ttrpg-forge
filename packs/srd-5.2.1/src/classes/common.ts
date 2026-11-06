@@ -1,4 +1,4 @@
-import type { Grant, LocalizedText } from "@forge/core";
+import { SKILLS_5E, type Grant, type LocalizedText } from "@forge/core";
 import { action, featChoice, t, tag } from "../helpers";
 
 export const asi = (id = "feat"): Grant => featChoice(id, ["general"], t("Ability Score Improvement / Feat", "属性值提升 / 专长"));
@@ -19,7 +19,7 @@ export const MARTIAL_MELEE = ["battleaxe", "flail", "glaive", "greataxe", "great
 
 export const ARTISAN = ["alchemists-supplies", "brewers-supplies", "calligraphers-supplies", "carpenters-tools", "cartographers-tools", "cobblers-tools", "cooks-utensils", "glassblowers-tools", "jewelers-tools", "leatherworkers-tools", "masons-tools", "painters-supplies", "potters-tools", "smiths-tools", "tinkers-tools", "weavers-tools", "woodcarvers-tools"];
 export const INSTRUMENTS = ["bagpipes", "drum", "dulcimer", "flute", "horn", "lute", "lyre", "pan-flute", "shawm", "viol"];
-export const ALL_SKILLS = ["acrobatics", "animal-handling", "arcana", "athletics", "deception", "history", "insight", "intimidation", "investigation", "medicine", "nature", "perception", "performance", "persuasion", "religion", "sleight-of-hand", "stealth", "survival"];
+export const ALL_SKILLS = Object.keys(SKILLS_5E);
 
 /** Spell slot level a full caster reaches at each class level (1-20). */
 export const FULL_CASTER_MAX = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 9, 9];

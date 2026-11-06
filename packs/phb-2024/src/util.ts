@@ -1,4 +1,5 @@
-import { DND5E_2024, type Ability, type Activation, type Entity, type Grant, type LocalizedText } from "@forge/core";
+import { ABILITIES, ABILITY_NAMES, DND5E_2024, type Ability, type Activation, type Entity, type Grant, type LocalizedText } from "@forge/core";
+import { SCHOOL_ZH as SRD_SCHOOL_ZH } from "@forge/pack-srd52";
 
 export const slug = (s: string) =>
   s
@@ -12,7 +13,7 @@ export const bi = (en: string | undefined, zh: string): LocalizedText => ({ en: 
 
 export const enOf = (t: LocalizedText | undefined): string | undefined => (t === undefined ? undefined : typeof t === "string" ? t : t.en);
 
-export const ABILITY_ZH: Record<string, Ability> = { 力量: "str", 敏捷: "dex", 体质: "con", 智力: "int", 感知: "wis", 魅力: "cha" };
+export const ABILITY_ZH: Record<string, Ability> = Object.fromEntries(ABILITIES.map((a) => [ABILITY_NAMES[a].zh, a]));
 
 export const SKILL_ZH: Record<string, string> = Object.fromEntries(
   Object.entries(DND5E_2024.skills).map(([k, v]) => [typeof v.name === "string" ? v.name : v.name.zh!, k]),
@@ -23,9 +24,7 @@ export const DAMAGE_ZH: Record<string, string> = {
   穿刺: "piercing", 毒素: "poison", 心灵: "psychic", 光耀: "radiant", 挥砍: "slashing", 雷鸣: "thunder",
 };
 
-export const SCHOOL_ZH: Record<string, string> = {
-  防护: "abjuration", 咒法: "conjuration", 预言: "divination", 惑控: "enchantment", 塑能: "evocation", 幻术: "illusion", 死灵: "necromancy", 变化: "transmutation",
-};
+export const SCHOOL_ZH: Record<string, string> = Object.fromEntries(Object.entries(SRD_SCHOOL_ZH).map(([id, zh]) => [zh, id]));
 
 /** Class spell list names -> list tags used by spellcasting choices. */
 export const LIST_ZH: Record<string, string> = {

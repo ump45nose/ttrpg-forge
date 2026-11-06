@@ -16,6 +16,7 @@ export * as srdClassKit from "./classes/common";
 export { RAGE_DAMAGE } from "./classes/barbarian";
 export { FOCUS_DC, MA_DIE, MA_ROLL } from "./classes/monk";
 export { BARDIC_DIE } from "./classes/bard";
+export { SCHOOL_ZH } from "./spells";
 
 export const SRD_ATTRIBUTION = t(
   'This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode. Chinese rules glossary from SRD5.2Chm by DND5eChm (https://github.com/DND5eChm/SRD5.2Chm, CC BY 4.0); other Chinese text is an independent translation/summary.',

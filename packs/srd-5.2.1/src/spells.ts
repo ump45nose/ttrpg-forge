@@ -11,7 +11,7 @@ const CAST: Record<Cast, [Activation, string, string]> = {
   "1h": ["hour", "1 hour", "1 小时"],
 };
 
-const SCHOOL_ZH: Record<string, string> = {
+export const SCHOOL_ZH: Record<string, string> = {
   abjuration: "防护",
   conjuration: "咒法",
   divination: "预言",
@@ -349,5 +349,3 @@ export const spells: Entity[] = DEFS.map((d): SpellEntity => {
     upcast: d.upcast,
   };
 });
-
-export const SCHOOLS = SCHOOL_ZH;
