@@ -9,6 +9,9 @@ export function edge(sheet: Sheet, ...keys: string[]): { advantage: boolean; dis
   return { advantage: has("adv"), disadvantage: has("dis") };
 }
 
+/** Riders and once-per-turn extras: they only work if someone remembers them at the table. */
+export const needsReminder = (tags?: string[]) => !!tags && (tags.includes("rider") || tags.includes("once-per-turn"));
+
 /** Display name of an active effect: its entity, the spell/action it marks, or its free-form label. */
 export function effectName(engine: Engine, sheet: Sheet, e: Pick<ActiveEffect, "effect" | "label" | "source">): LocalizedText {
   const ent = engine.reg.get(e.effect);

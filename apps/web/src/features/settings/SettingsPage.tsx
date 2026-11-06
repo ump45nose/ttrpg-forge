@@ -11,6 +11,7 @@ import { Button } from "../../ui/Button";
 import { Chip } from "../../ui/Chip";
 import { cn } from "../../ui/cn";
 import { Switch } from "../../ui/Field";
+import { JsonFileInput } from "../../ui/JsonFileInput";
 import { Tabs } from "../../ui/Tabs";
 import { Slot } from "../../app/slot";
 import { downloadJson, importPackAsking } from "../library/transfer";
@@ -181,18 +182,7 @@ export function SettingsPage() {
             <FileJson size={16} /> {t("settings.importPack")}
           </Button>
         </div>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          hidden
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            e.target.value = "";
-            if (!f) return;
-            await importPackAsking(f, s.locale);
-          }}
-        />
+        <JsonFileInput ref={fileRef} onFile={(f) => importPackAsking(f, s.locale)} />
       </Section>
 
       <Section title={t("settings.plugins")} icon={<Puzzle size={16} />}>

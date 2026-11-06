@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { ArrowLeft, Pencil, Redo2, Undo2, ChevronsUp, Lightbulb } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, type TouchEvent } from "react";
+import { useRef, useState, type TouchEvent } from "react";
 import { haptic, reducedMotion } from "../../app/settings";
 import { useCharacter, useLeaveIfMissing } from "../../app/characters";
 import { useT } from "../../app/i18n";
@@ -11,7 +11,7 @@ import { ArtImg } from "../../ui/Art";
 import { cn } from "../../ui/cn";
 import { Portrait } from "../../ui/Portrait";
 import { LooksSheet } from "../media/PortraitEditor";
-import { useIsDesktop } from "../../ui/hooks";
+import { useClassAccent, useIsDesktop, useUndoHotkeys } from "../../ui/hooks";
 import { Tabs } from "../../ui/Tabs";
 import { useNames } from "../common/names";
 import { ActionsPanel } from "./ActionsPanel";
@@ -55,25 +55,8 @@ function PlaySheet() {
   const cls = sheet.classes[0];
   const accent = cls ? n.engine.reg.get(cls.id)?.accent : undefined;
 
-  useEffect(() => {
-    const root = document.documentElement;
-    if (accent) root.style.setProperty("--class", accent);
-    return () => {
-      root.style.removeProperty("--class");
-    };
-  }, [accent]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return;
-      if ((e.target as HTMLElement)?.closest("input,textarea")) return;
-      e.preventDefault();
-      if (e.shiftKey) redo();
-      else undo();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [undo, redo]);
+  useClassAccent(accent);
+  useUndoHotkeys(undo, redo);
 
   const subtitle = [sheet.speciesId && n.entity(sheet.speciesId, true), ...sheet.classes.map((c) => `${n.entity(c.subclass ?? c.id, true)} ${c.level}`)].filter(Boolean).join(" · ");
   const tabs = desktop ? (["actions", "inventory", "skills"] as const) : (["actions", "inventory", "resources", "skills", "log"] as const);

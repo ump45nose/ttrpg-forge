@@ -7,10 +7,7 @@ import { Button } from "../../ui/Button";
 import { cn } from "../../ui/cn";
 import { Term } from "../terms/Term";
 import { usePlay } from "./play";
-import { SLOT_RULE } from "./TurnGuide";
-
-type Slot = "action" | "bonus" | "reaction";
-const SLOTS: Slot[] = ["action", "bonus", "reaction"];
+import { SLOT_RULE, SLOTS, TurnRules, type Slot } from "./TurnGuide";
 
 /** Encounter controls and the turn economy chips. */
 export function CombatBar() {
@@ -49,13 +46,7 @@ export function CombatBar() {
           <Popover.Content sideOffset={6} align="start" collisionPadding={12} className="z-50 w-60 rounded-2xl border border-line-strong bg-surface-2 p-3 shadow-float outline-none">
             <div className="mb-2 text-sm text-ink">{t("sheet.combat.round", { n: state.round })}</div>
             <div className="mb-3 text-xs leading-relaxed text-ink-3">
-              {t("sheet.turn.rules")}{" "}
-              {(["action", "bonus", "reaction", "movement"] as const).map((s, i) => (
-                <span key={s}>
-                  {i > 0 && " · "}
-                  <Term id={SLOT_RULE[s]}>{t(`sheet.economy.${s}`)}</Term>
-                </span>
-              ))}
+              <TurnRules />
             </div>
             <div className="mb-3 text-xs text-ink-3">{t("sheet.combat.endHint")}</div>
             <Popover.Close asChild>

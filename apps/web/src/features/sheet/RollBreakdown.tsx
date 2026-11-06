@@ -7,6 +7,7 @@ import { useSettings } from "../../app/settings";
 import { AdvToggle, type AdvMode } from "../../ui/AdvToggle";
 import { Button } from "../../ui/Button";
 import { cn } from "../../ui/cn";
+import { useLastDefined } from "../../ui/hooks";
 import { Sheet } from "../../ui/Sheet";
 import { useNames } from "../common/names";
 import type { RollKind } from "../dice/store";
@@ -151,9 +152,7 @@ export function TestSheet() {
   const { character } = usePlay();
   // the store outlives the sheet: an open test must not reappear on the next character
   useEffect(() => () => close(), [character.id, close]);
-  const [last, setLast] = useState(req);
-  if (req && req !== last) setLast(req);
-  const r = req ?? last;
+  const r = useLastDefined(req);
   return (
     <Sheet open={!!req} onOpenChange={(o) => !o && close()} title={r?.title} width="sm">
       {r && <TestBody req={r} onDone={close} />}

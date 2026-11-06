@@ -19,8 +19,10 @@ import { Portrait } from "../../ui/Portrait";
 import { Input } from "../../ui/Field";
 import { backupDue, downloadBackup, snoozeBackup } from "../../app/backup";
 import { Hint, isIosBrowser } from "../../ui/Hint";
+import { JsonFileInput } from "../../ui/JsonFileInput";
 import { Sheet } from "../../ui/Sheet";
 import { toast } from "../../ui/Toast";
+import { randomName } from "../common/randomName";
 import { exportCharacter, importCharacterFile } from "./transfer";
 
 export function Library() {
@@ -49,15 +51,9 @@ export function Library() {
         <Button variant="ghost" size="icon" aria-label={t("common.settings")} onClick={() => navigate({ to: "/settings" })}>
           <Settings2 size={20} />
         </Button>
-        <input
+        <JsonFileInput
           ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          hidden
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            e.target.value = "";
-            if (!f) return;
+          onFile={async (f) => {
             const r = await importCharacterFile(f);
             if (r.ok) {
               const { character, homebrew } = r.value;
@@ -292,16 +288,6 @@ function CharacterCard({ c, index }: { c: Character; index: number }) {
       </div>
     </motion.div>
   );
-}
-
-const NAMES = {
-  en: ["Lyra Emberfall", "Thorin Ashbeard", "Seraphine Vale", "Kael Duskwhisper", "Mira Thornwood", "Bram Ironsong", "Isolde Starfall", "Fen Quickfoot"],
-  zh: ["莉拉·烬落", "索林·灰须", "瑟拉芬·谷影", "凯尔·暮语", "米拉·棘木", "布拉姆·铁歌", "伊索德·星陨", "芬·疾步"],
-};
-
-export function randomName(locale: "en" | "zh" = useSettings.getState().locale) {
-  const list = NAMES[locale];
-  return list[Math.floor(Math.random() * list.length)]!;
 }
 
 function CreateSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {

@@ -10,6 +10,7 @@ import { RichText } from "../terms/RichText";
 import { Term } from "../terms/Term";
 import { usePlay } from "./play";
 import { useTests } from "./RollBreakdown";
+import { needsReminder } from "./util";
 
 /** Features by where they come from, in the order a player reads a sheet. */
 const GROUPS: { id: string; kinds: SourceKind[] }[] = [
@@ -243,9 +244,8 @@ function Features({ sheet }: { sheet: Sheet }) {
   });
   const other = sheet.features.filter((f) => !used.has(f));
   // a feature is worth a reminder when it, or the action it grants, has to be remembered at the table
-  const flagged = (tags?: string[]) => !!tags && (tags.includes("rider") || tags.includes("once-per-turn"));
-  const riders = new Set(sheet.actions.filter((a) => flagged(a.tags)).map((a) => n.l(a.name, { mono: true })));
-  const remind = (f: FeatureView) => flagged(f.tags) || riders.has(n.l(f.name, { mono: true }));
+  const riders = new Set(sheet.actions.filter((a) => needsReminder(a.tags)).map((a) => n.l(a.name, { mono: true })));
+  const remind = (f: FeatureView) => needsReminder(f.tags) || riders.has(n.l(f.name, { mono: true }));
   return (
     <section className="space-y-3">
       {[...groups, { id: "other", list: other }]

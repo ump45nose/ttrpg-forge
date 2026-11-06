@@ -11,7 +11,7 @@ import { Button } from "../../ui/Button";
 import { Chip } from "../../ui/Chip";
 import { cn } from "../../ui/cn";
 import { Sheet } from "../../ui/Sheet";
-import { useOnce } from "../../ui/hooks";
+import { useLastDefined, useOnce } from "../../ui/hooks";
 import { toast } from "../../ui/Toast";
 import { useNames } from "../common/names";
 import { afterLanding, type RollRecord } from "../dice/store";
@@ -38,10 +38,7 @@ function upcast(base: string | undefined, per: string | undefined, levels: numbe
 
 /** Detail of one action: what it does, rolls, and the confirm that spends its costs. */
 export function ActionSheet({ action, onClose }: { action: ResolvedAction | null; onClose: () => void }) {
-  // keep showing the last action while the sheet animates closed
-  const [last, setLast] = useState(action);
-  if (action && action !== last) setLast(action);
-  const a = action ?? last;
+  const a = useLastDefined(action);
   return (
     <Sheet open={!!action} onOpenChange={(o) => !o && onClose()} title={a ? <Title action={a} /> : undefined} width="md" footer={a ? <Footer action={a} onClose={onClose} closing={!action} /> : undefined}>
       {a ? <Body action={a} /> : null}

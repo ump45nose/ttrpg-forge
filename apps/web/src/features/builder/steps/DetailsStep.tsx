@@ -2,7 +2,7 @@ import { Dices } from "lucide-react";
 import { useT } from "../../../app/i18n";
 import { Button } from "../../../ui/Button";
 import { Input, Label, Textarea } from "../../../ui/Field";
-import { randomName } from "../../library/Library";
+import { randomName } from "../../common/randomName";
 import { useBuilder } from "../state";
 import { PortraitEditor } from "../../media/PortraitEditor";
 

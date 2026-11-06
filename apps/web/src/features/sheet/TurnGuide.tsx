@@ -10,10 +10,26 @@ import { Term } from "../terms/Term";
 import { usePlay } from "./play";
 
 export type Slot = "action" | "bonus" | "reaction";
-const SLOTS: Slot[] = ["action", "bonus", "reaction"];
+export const SLOTS: Slot[] = ["action", "bonus", "reaction"];
 
 /** The glossary entry behind each part of a turn. */
 export const SLOT_RULE: Record<Slot | "movement", string> = { action: "rule:action", bonus: "rule:bonus-action", reaction: "rule:reaction", movement: "rule:speed" };
+
+/** The rules line for the parts of a turn, each linked to its glossary entry. */
+export function TurnRules() {
+  const t = useT();
+  return (
+    <>
+      {t("sheet.turn.rules")}{" "}
+      {(["action", "bonus", "reaction", "movement"] as const).map((s, i) => (
+        <span key={s}>
+          {i > 0 && " · "}
+          <Term id={SLOT_RULE[s]}>{t(`sheet.economy.${s}`)}</Term>
+        </span>
+      ))}
+    </>
+  );
+}
 
 /** "Dash" → rule:dash: the basic actions every character has share their ids with the rules glossary. */
 export function basicRule(a: ResolvedAction): string | undefined {
@@ -86,13 +102,7 @@ export function TurnGuide({ options, group, onPick }: { options: Record<Slot, nu
         </Button>
       </div>
       <p className="text-[11px] leading-relaxed text-ink-3">
-        {t("sheet.turn.rules")}{" "}
-        {(["action", "bonus", "reaction", "movement"] as const).map((s, i) => (
-          <span key={s}>
-            {i > 0 && " · "}
-            <Term id={SLOT_RULE[s]}>{t(`sheet.economy.${s}`)}</Term>
-          </span>
-        ))}
+        <TurnRules />
       </p>
     </section>
   );

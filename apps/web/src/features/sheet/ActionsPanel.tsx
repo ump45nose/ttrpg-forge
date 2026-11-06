@@ -14,6 +14,7 @@ import { ActionSheet } from "./ActionSheet";
 import { Feature } from "./CharacterPanel";
 import { TurnGuide } from "./TurnGuide";
 import { usePlay } from "./play";
+import { needsReminder } from "./util";
 
 type Group = "action" | "bonus" | "reaction" | "other";
 const GROUP_OF = (a: Activation): Group => (a === "action" || a === "bonus" || a === "reaction" ? a : "other");
@@ -110,10 +111,9 @@ function Reminders({ actions, onOpen }: { actions: ResolvedAction[]; onOpen: (a:
   const n = useNames();
   const { sheet } = usePlay();
   const [open, setOpen] = useState(false);
-  const flagged = (tags?: string[]) => !!tags && (tags.includes("rider") || tags.includes("once-per-turn"));
-  const acts = actions.filter((a) => flagged(a.tags));
+  const acts = actions.filter((a) => needsReminder(a.tags));
   const named = new Set(acts.map((a) => n.l(a.name, { mono: true })));
-  const feats = sheet.features.filter((f) => flagged(f.tags) && !named.has(n.l(f.name, { mono: true })));
+  const feats = sheet.features.filter((f) => needsReminder(f.tags) && !named.has(n.l(f.name, { mono: true })));
   const tagText = (tags?: string[]) => [tags?.includes("once-per-turn") && t("sheet.oncePerTurn"), tags?.includes("rider") && t("sheet.rider")].filter(Boolean).join(" · ");
   if (!acts.length && !feats.length) return null;
   return (

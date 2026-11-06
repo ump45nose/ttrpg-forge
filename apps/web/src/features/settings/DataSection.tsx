@@ -6,7 +6,8 @@ import { useT } from "../../app/i18n";
 import { useSettings } from "../../app/settings";
 import { Button } from "../../ui/Button";
 import { Chip } from "../../ui/Chip";
-import { useOnce } from "../../ui/hooks";
+import { useLastDefined, useOnce } from "../../ui/hooks";
+import { JsonFileInput } from "../../ui/JsonFileInput";
 import { Sheet } from "../../ui/Sheet";
 import { toast } from "../../ui/Toast";
 
@@ -48,15 +49,9 @@ export function DataSection({ count, packCount }: { count: number; packCount: nu
           <MessageSquareWarning size={15} /> {notes.count ? t("feedback.export", { n: notes.count }) : t("feedback.none")}
         </Button>
       </div>
-      <input
+      <JsonFileInput
         ref={fileRef}
-        type="file"
-        accept="application/json,.json"
-        hidden
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (!f) return;
+        onFile={async (f) => {
           const r = await readBackup(f);
           if (r.ok) setPending({ backup: r.backup, skipped: r.skipped });
           else toast({ content: `${t("backup.invalid")} (${r.error})`, tone: "bad" }, 6000);
@@ -69,9 +64,7 @@ export function DataSection({ count, packCount }: { count: number; packCount: nu
 
 function RestoreSheet({ pending, onClose, date }: { pending: { backup: Backup; skipped: number } | null; onClose: () => void; date: (ts: number) => string }) {
   const t = useT();
-  const [last, setLast] = useState(pending);
-  if (pending && pending !== last) setLast(pending);
-  const p = pending ?? last;
+  const p = useLastDefined(pending);
   const run = useOnce(
     p,
     async (mode: "merge" | "replace") => {

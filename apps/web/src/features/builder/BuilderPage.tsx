@@ -7,7 +7,7 @@ import { useCharacter, useLeaveIfMissing } from "../../app/characters";
 import { useT } from "../../app/i18n";
 import { Button } from "../../ui/Button";
 import { cn } from "../../ui/cn";
-import { useIsDesktop } from "../../ui/hooks";
+import { useClassAccent, useIsDesktop, useUndoHotkeys } from "../../ui/hooks";
 import { Sheet } from "../../ui/Sheet";
 import { LiveSheet } from "./LiveSheet";
 import { BuilderProvider, pendingByStep, STEPS, useBuilder, type StepId } from "./state";
@@ -71,20 +71,8 @@ function Builder() {
     };
   }, []);
 
-  // set on <html> so portaled drawers/popovers share the class colour
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.add("class-transition");
-    if (accent) root.style.setProperty("--class", accent);
-    else root.style.removeProperty("--class");
-  }, [accent]);
-  useEffect(
-    () => () => {
-      document.documentElement.style.removeProperty("--class");
-      document.documentElement.classList.remove("class-transition");
-    },
-    [],
-  );
+  useClassAccent(accent, true);
+  useUndoHotkeys(undo, redo);
 
   // pin the initial step so later build changes don't move the user (and land on `focus` once)
   useEffect(() => {
@@ -92,18 +80,6 @@ function Builder() {
     else if (search.step !== step) void navigate({ to: "/c/$id/build", params: { id: character.id }, search: { step, from: search.from }, replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return;
-      if ((e.target as HTMLElement)?.closest("input,textarea")) return;
-      e.preventDefault();
-      if (e.shiftKey) redo();
-      else undo();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [undo, redo]);
 
   return (
     <div className="min-h-dvh">
