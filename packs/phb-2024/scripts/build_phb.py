@@ -4,9 +4,10 @@ Parse the Chinese 2024 Player's Handbook from DND5eChm/DND5e_chm (`玩家手册2
 into src/generated/phb.json, which src/index.ts turns into a rule pack.
 
 The output is a community translation of Wizards of the Coast's copyrighted text:
-it is generated on your machine, git-ignored, and must never be committed or
-hosted publicly. Mechanics live in the committed TypeScript; this file only
-extracts names, numbers and prose.
+it is generated on your machine, git-ignored, and must never be committed. Keep
+builds that contain it private unless you hold an applicable distribution license
+(the licensed GitHub Pages build, see docs/github-pages.md). Mechanics live in the
+committed TypeScript; this file only extracts names, numbers and prose.
 
 Usage:  python3 scripts/build_phb.py [--refresh] [--commit <40-char upstream commit>]
 """
