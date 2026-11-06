@@ -1,6 +1,7 @@
 import { DND5E_2024 } from "@forge/core";
+import { host } from "../../app/host";
 import { useT } from "../../app/i18n";
-import { setLocalPointBuy, useEngine } from "../../app/packs";
+import { engineFor, setLocalPointBuy, useEngine, usePacks } from "../../app/packs";
 import { Button } from "../../ui/Button";
 import { Stepper } from "../../ui/Stepper";
 import { Tabs } from "../../ui/Tabs";
@@ -14,8 +15,10 @@ export function HouseRulesSection() {
   const pb = engine.reg.system.pointBuy;
   const base = DND5E_2024.pointBuy;
   const changed = pb.max !== base.max || pb.budget !== base.budget;
-  const set = (p: Partial<{ max: number; budget: number }>) => {
-    const next = { max: pb.max, budget: pb.budget, ...p };
+  // read at tap time, not from this render: a second quick tap can come before the re-render
+  const set = (p: { max?: number; step?: number }) => {
+    const cur = engineFor(host.revision, usePacks.getState().packs).reg.system.pointBuy;
+    const next = { max: p.max ?? cur.max, budget: Math.max(1, cur.budget + (p.step ?? 0)) };
     void setLocalPointBuy(next.max === base.max && next.budget === base.budget ? null : next);
   };
   const above = MAXES.filter((m) => m > 15 && m <= pb.max).map((m) => `${m} = ${pb.cost[m]}`);
@@ -32,7 +35,7 @@ export function HouseRulesSection() {
           <div className="text-sm font-medium text-ink-2">{t("houseRules.pointBuyBudget")}</div>
           <div className="text-xs text-ink-3">{t("houseRules.pointBuyBudgetHint", { n: base.budget })}</div>
         </div>
-        <Stepper value={pb.budget} min={1} onChange={(v) => set({ budget: v })} />
+        <Stepper value={pb.budget} min={1} onChange={(v) => set({ step: v - pb.budget })} />
       </div>
       <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
         <span className="text-xs text-ink-3">{changed ? t("houseRules.active") : t("houseRules.default")}</span>
