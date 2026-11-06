@@ -1,6 +1,6 @@
 import type { Entity, Grant } from "@forge/core";
 import { action, equipmentChoice, feature, gold, item, LONG_ALL, mod, prof, resource, SHORT_ALL, skillChoice, t, table, tag } from "../helpers";
-import { ARTISAN, asi, INSTRUMENTS, LVL, SIMPLE_MELEE, subclassChoice } from "./common";
+import { ARTISAN, asi, INSTRUMENTS, LVL, subclassChoice } from "./common";
 
 const L = LVL("monk");
 /** Martial Arts die size by Monk level. */

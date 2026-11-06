@@ -1,4 +1,4 @@
-import type { Entity, Grant } from "@forge/core";
+import { ABILITIES, type Entity, type Grant } from "@forge/core";
 import { CONDITION_TEXT } from "./glossary.generated";
 import { RAGE_DAMAGE } from "./classes/barbarian";
 import { action, dice, mod, t, tag } from "./helpers";
@@ -41,7 +41,7 @@ const EFFECTS: E[] = [
   ["mage-armor", "Mage Armor", "法师护甲", "Base AC 13 + Dex while not wearing armor (8 hours).", "未着甲时基础 AC 为 13 + 敏捷（8 小时）。", "shirt", [mod("ac", "13 + @ability.dex.mod", { op: "base", when: "!@equipped.armor" })], ["wizard", "sorcerer"]],
   ["shield-of-faith", "Shield of Faith", "虔诚护盾", "+2 AC.", "AC +2。", "shield-plus", [mod("ac", 2)], ["cleric", "paladin"]],
   ["barkskin", "Barkskin", "树肤术", "Your AC can't be less than 17 (1 hour).", "你的 AC 不低于 17（1 小时）。", "leaf", [mod("ac", 17, { op: "atLeast", label: t("Barkskin", "树肤术") })], ["druid"]],
-  ["warding-bond", "Warding Bond", "守护联结", "+1 AC and saving throws, Resistance to all damage; the caster takes the same damage you do.", "AC 与豁免 +1，对所有伤害具有抗性；施法者承受与你相同的伤害。", "link", [mod("ac", 1), ...(["str", "dex", "con", "int", "wis", "cha"] as const).map((a) => mod(`save.${a}`, 1, { label: t("Warding Bond", "守护联结") }))]],
+  ["warding-bond", "Warding Bond", "守护联结", "+1 AC and saving throws, Resistance to all damage; the caster takes the same damage you do.", "AC 与豁免 +1，对所有伤害具有抗性；施法者承受与你相同的伤害。", "link", [mod("ac", 1), ...ABILITIES.map((a) => mod(`save.${a}`, 1, { label: t("Warding Bond", "守护联结") }))]],
   ["haste", "Haste", "加速术", "+2 AC, doubled Speed, Advantage on Dex saves, one extra limited action.", "AC +2，速度翻倍，敏捷豁免具有优势，额外一个受限动作。", "wind", [mod("ac", 2), tag("haste"), tag("adv:save.dex")]],
   ["longstrider", "Longstrider", "大步奔行", "+10 ft Speed (1 hour).", "速度 +10 尺（1 小时）。", "footprints", [mod("speed.walk", 10, { label: t("Longstrider", "大步奔行") })], ["druid", "ranger"]],
   ["pass-without-trace", "Pass without Trace", "行动无踪", "+10 to Dexterity (Stealth) checks.", "敏捷（隐匿）检定 +10。", "footprints", [mod("skill.stealth", 10, { label: t("Pass without Trace", "行动无踪") })]],

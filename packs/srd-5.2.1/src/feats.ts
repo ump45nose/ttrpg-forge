@@ -1,4 +1,4 @@
-import type { Ability, Entity, Grant } from "@forge/core";
+import { ABILITIES, type Ability, type Entity, type Grant } from "@forge/core";
 import { feature, LONG_ALL, mod, t } from "./helpers";
 
 const L1_FREE = { max: 1, recovery: LONG_ALL };
@@ -95,7 +95,7 @@ export const feats: Entity[] = [
     tags: ["general"],
     prereq: { level: 4 },
     repeatable: true,
-    grants: [asi(["str", "dex", "con", "int", "wis", "cha"], [[2], [1, 1]])],
+    grants: [asi([...ABILITIES], [[2], [1, 1]])],
   },
   {
     id: "feat:grappler",

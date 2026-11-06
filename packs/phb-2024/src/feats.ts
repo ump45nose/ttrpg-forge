@@ -1,10 +1,10 @@
-import type { Ability, Entity, FeatEntity, Grant, Prereq } from "@forge/core";
+import { ABILITIES, type Ability, type Entity, type FeatEntity, type Grant, type Prereq } from "@forge/core";
 import { srdHelpers } from "@forge/pack-srd52";
 import type { PhbBenefit, PhbFeat } from "./data";
 import { ABILITY_ZH, bi, clone, enOf, slug, walkGrants } from "./util";
 
 const { mod, prof, resource, tag, LONG_ALL, t } = srdHelpers;
-const ALL: Ability[] = ["str", "dex", "con", "int", "wis", "cha"];
+const ALL: Ability[] = [...ABILITIES];
 const ABILITY_RE = Object.keys(ABILITY_ZH).join("|");
 
 function parsePrereq(s: string | null): Prereq | undefined {
