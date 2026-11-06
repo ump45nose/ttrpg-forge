@@ -1,4 +1,4 @@
-import type { ActionDef, Formula, Grant, LocalizedText, Recovery, RollKind } from "@forge/core";
+import type { Ability, ActionDef, Formula, Grant, LocalizedText, Recovery, RollKind } from "@forge/core";
 
 export const t = (en: string, zh: string): LocalizedText => ({ en, zh });
 
@@ -64,6 +64,16 @@ export const equipmentChoice = (id: string, options: { id: string; name: Localiz
       },
     ],
   },
+});
+
+/** A background's ability scores: +2/+1 or +1/+1/+1 among its abilities. */
+export const abilityChoice = (abilities: Ability[]): Grant => ({
+  type: "choice",
+  id: "ability",
+  name: t("Ability Scores", "属性值"),
+  text: t("Increase one score by 2 and another by 1, or three scores by 1 (max 20).", "一项属性 +2、另一项 +1，或三项各 +1（上限 20）。"),
+  count: 1,
+  from: { kind: "ability", abilities, patterns: [[2, 1], [1, 1, 1]], cap: 20 },
 });
 
 export const skillChoice = (count: number, keys: string[] | "any", id = "skills"): Grant => ({

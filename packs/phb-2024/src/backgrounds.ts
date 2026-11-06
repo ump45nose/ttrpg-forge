@@ -5,7 +5,7 @@ import type { FeatIndex } from "./feats";
 import type { ItemIndex } from "./items";
 import { ABILITY_ZH, bi, enOf, SKILL_ZH, slug } from "./util";
 
-const { equipmentChoice, gold, t } = srdHelpers;
+const { abilityChoice, equipmentChoice, gold, t } = srdHelpers;
 
 /** Kit entries that don't match an item name directly. */
 const KIT_ALIAS: Record<string, string> = { 箭: "item:arrows", 支箭: "item:arrows", 弩矢: "item:bolts", 表演服装: "item:costume", 书籍: "item:book" };
@@ -39,16 +39,8 @@ export function buildBackgrounds(list: PhbBackground[], base: Map<string, Entity
   return list.map((b): Entity => {
     const id = `background:${slug(b.en)}`;
     const prev = base.get(id) as BackgroundEntity | undefined;
-    const grants: Grant[] = [];
     const abilities = b.abilities.map((z) => ABILITY_ZH[z.trim()]).filter((a) => !!a);
-    grants.push({
-      type: "choice",
-      id: "ability",
-      name: t("Ability Scores", "属性值"),
-      text: t("Increase one score by 2 and another by 1, or three scores by 1 (max 20).", "一项属性 +2、另一项 +1，或三项各 +1（上限 20）。"),
-      count: 1,
-      from: { kind: "ability", abilities, patterns: [[2, 1], [1, 1, 1]], cap: 20 },
-    });
+    const grants: Grant[] = [abilityChoice(abilities)];
     const feat = feats.resolve(b.feat, b.featNote);
     if (feat) grants.push({ type: "grant", entity: feat });
     else unresolved.push({ where: id, what: `feat ${b.feat}` });

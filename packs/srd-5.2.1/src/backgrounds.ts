@@ -1,14 +1,5 @@
-import type { Ability, Entity, Grant } from "@forge/core";
-import { equipmentChoice, gold, item, prof, t } from "./helpers";
-
-const abilityChoice = (abilities: Ability[]): Grant => ({
-  type: "choice",
-  id: "ability",
-  name: t("Ability Scores", "属性值"),
-  text: t("Increase one score by 2 and another by 1, or three scores by 1 (max 20).", "一项属性 +2、另一项 +1，或三项各 +1（上限 20）。"),
-  count: 1,
-  from: { kind: "ability", abilities, patterns: [[2, 1], [1, 1, 1]], cap: 20 },
-});
+import type { Entity } from "@forge/core";
+import { abilityChoice, equipmentChoice, gold, item, prof, t } from "./helpers";
 
 export const backgrounds: Entity[] = [
   {
