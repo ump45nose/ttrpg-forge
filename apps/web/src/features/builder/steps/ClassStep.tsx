@@ -1,6 +1,7 @@
 import { hitDieAverage, type ClassEntity, type Entity } from "@forge/core";
 import { Dices, Minus, Plus } from "lucide-react";
 import { useT } from "../../../app/i18n";
+import { useSettings } from "../../../app/settings";
 import { AnimatedNumber } from "../../../ui/AnimatedNumber";
 import { Button } from "../../../ui/Button";
 import { Chip } from "../../../ui/Chip";
@@ -112,11 +113,24 @@ function HpPicker({ e }: { e: ClassEntity }) {
   const rolls = build.levels.slice(1).map((l) => l.hp);
   const set = (method: "average" | "max" | "rolled", next: (number | undefined)[] = rolls) => apply(engine.hpMethodOps(build, method, next));
   const rollAll = async () => {
-    const r = await rollDice({ expr: `${level - 1}d${die}`, label: `${t("builder.hp.title")} · ${level - 1}d${die}`, kind: "hitdie" });
-    if (r) await afterLanding(r);
-    const term = r?.result.terms[0];
+    let next: (number | undefined)[] | undefined;
+    if (useSettings.getState().physicalDice) {
+      // real dice come back as one typed total per prompt, so each level is asked for on its own; a cancel keeps the levels typed before it
+      const typed = [...rolls];
+      for (let i = 0; i < typed.length; i++) {
+        const r = await rollDice({ expr: `1d${die}`, label: t("builder.hp.levelRoll", { n: i + 2 }), kind: "hitdie" });
+        if (!r) break;
+        typed[i] = r.result.total >= 1 ? Math.min(die, r.result.total) : undefined;
+        next = typed;
+      }
+    } else {
+      const r = await rollDice({ expr: `${level - 1}d${die}`, label: `${t("builder.hp.title")} · ${level - 1}d${die}`, kind: "hitdie" });
+      if (r) await afterLanding(r);
+      const term = r?.result.terms[0];
+      if (term && "dice" in term) next = term.dice.map((d) => d.value);
+    }
     // a level or method changed while the dice rolled wins over the roll
-    if (term && "dice" in term && currentBuild() === build) set("rolled", term.dice.map((d) => d.value));
+    if (next && currentBuild() === build) set("rolled", next);
   };
   return (
     <div className="space-y-3 rounded-2xl border border-class/30 bg-class/8 px-4 py-3">
