@@ -196,7 +196,7 @@ export const myPlugin: AppPlugin = {
 };
 ```
 
-**实际接通的扩展点**：
+**扩展点**（契约里只有这些，都已接通）：
 
 | 贡献 | 用途 |
 |---|---|
@@ -215,9 +215,11 @@ export const myPlugin: AppPlugin = {
 | `builder.toolbar` | 车卡页顶栏按钮 | — |
 | `sheet.panel` | 角色卡侧栏或资源页 | `character` `sheet` `state` |
 
-**已经定义但还没接通**（写了也不会生效，等后续版本）：
-- 贡献项：`locales`、`actionFx`、`diceRenderers`、`importers`、`exporters`
-- 宿主事件：只有 `plugins:changed` 会触发；`play:committed`、`dice:rolled`、`theme:changed` 目前没有发出。
+**宿主事件**：只有 `plugins:changed`，有插件被打开、关闭或晚些贡献内容时触发。在 `setup` 里用 `host.on` 订阅，把它返回的取消函数放进 `setup` 的返回值。
+
+**`engine` 和 `requires`**：
+- `engine` 是插件适用的接口版本范围，对照 `HOST_API_VERSION`（目前是 `0.1.0`）。可以写 `*`、`x.y.z`、`^x.y.z`、`~x.y.z`、`>=x.y.z`；`^` 按 npm 对 0.x 的规则，`^0.1.0` 只到 0.1.x，`^0.0.3` 只有 0.0.3。不在范围内或写法认不出的插件不会启用：它仍列在 设置 → 插件 里，但开关是灰的，下面写着原因。
+- `requires` 列出依赖的插件 id。打开插件会先打开它们；关掉其中一个，依赖它的插件也跟着关。某个依赖没有注册、本身无法启用，或者与插件互相依赖时，插件保持关闭，设置里同样写明原因。
 
 ## 7. 自检与提交
 
