@@ -72,8 +72,11 @@ export interface FeatIndex {
 export function buildFeats(feats: PhbFeat[], base: Map<string, Entity>, toolGroups: { instrument: string[]; artisan: string[] }): FeatIndex {
   const out: Entity[] = [];
   const byZh = new Map<string, string>();
-  MECHANICS["feat:musician"]![0] = { ...MECHANICS["feat:musician"]![0], from: { kind: "proficiency", profKind: "tool", keys: toolGroups.instrument } } as Grant;
-  MECHANICS["feat:crafter"]![0] = { ...MECHANICS["feat:crafter"]![0], from: { kind: "proficiency", profKind: "tool", keys: toolGroups.artisan } } as Grant;
+  const mechanics: Record<string, Grant[]> = {
+    ...MECHANICS,
+    "feat:musician": [{ ...MECHANICS["feat:musician"]![0], from: { kind: "proficiency", profKind: "tool", keys: toolGroups.instrument } } as Grant],
+    "feat:crafter": [{ ...MECHANICS["feat:crafter"]![0], from: { kind: "proficiency", profKind: "tool", keys: toolGroups.artisan } } as Grant],
+  };
 
   for (const f of feats) {
     if (f.en === "Magic Initiate") {
@@ -91,7 +94,7 @@ export function buildFeats(feats: PhbFeat[], base: Map<string, Entity>, toolGrou
     } else {
       grants = [
         ...(f.asi ? [asiGrant(f.asi)!] : []),
-        ...(MECHANICS[id] ?? []),
+        ...(mechanics[id] ?? []),
         ...benefits.filter((b) => !isAsi(b)).map(featureOf),
       ];
     }
