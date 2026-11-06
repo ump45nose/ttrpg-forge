@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Character, Grant, RulePack } from "./types";
+import type { Character, Grant, PlayEvent, RulePack } from "./types";
 
 /**
  * Runtime validation for anything crossing a trust boundary: imported rule
@@ -234,9 +234,11 @@ export const RulePackSchema = z.object({
     .optional(),
 });
 
+const currency = z.object({ cp: z.number().optional(), sp: z.number().optional(), ep: z.number().optional(), gp: z.number().optional(), pp: z.number().optional() });
+
 const buildSchema = z.object({
   startLevel: z.number().int().min(1).max(30).optional(),
-  currency: z.object({ cp: z.number().optional(), sp: z.number().optional(), ep: z.number().optional(), gp: z.number().optional(), pp: z.number().optional() }).optional(),
+  currency: currency.optional(),
   abilityMethod: z.enum(["standard", "pointbuy", "roll", "manual"]),
   baseAbilities: z.object({ str: z.number(), dex: z.number(), con: z.number(), int: z.number(), wis: z.number(), cha: z.number() }),
   speciesId: z.string().optional(),
@@ -249,6 +251,51 @@ const buildSchema = z.object({
   equipped: z.record(z.string(), z.boolean()),
 });
 
+const effectStart = { effect: z.string(), label: z.string().optional(), source: z.string().optional(), rounds: z.number().optional(), concentration: z.boolean().optional(), persistent: z.boolean().optional() };
+/** Fields this version doesn't know pass through, so what a newer version added survives a round trip. */
+const event = <S extends z.ZodRawShape>(shape: S) => z.object({ id: z.string(), at: z.number(), ...shape }).passthrough();
+
+export const PlayEventSchema = z.discriminatedUnion("type", [
+  event({ type: z.literal("hp.damage"), amount: z.number(), damageType: z.string().optional() }),
+  event({ type: z.literal("hp.heal"), amount: z.number() }),
+  event({ type: z.literal("hp.temp"), amount: z.number() }),
+  event({ type: z.literal("hp.set"), current: z.number() }),
+  event({ type: z.literal("resource.spend"), resource: z.string(), amount: z.number() }),
+  event({ type: z.literal("resource.restore"), resource: z.string(), amount: z.union([z.number(), z.literal("all")]) }),
+  event({ type: z.literal("slot.spend"), level: z.number() }),
+  event({ type: z.literal("slot.restore"), level: z.number() }),
+  event({ type: z.literal("hitdie.spend"), die: z.number(), roll: z.number().optional() }),
+  event({ type: z.literal("economy.use"), slot: z.enum(["action", "bonus", "reaction"]) }),
+  event({ type: z.literal("move"), feet: z.number() }),
+  event({ type: z.literal("item.add"), key: z.string(), item: z.string(), qty: z.number(), equipped: z.boolean().optional() }),
+  event({ type: z.literal("item.qty"), key: z.string(), delta: z.number() }),
+  event({ type: z.literal("item.remove"), key: z.string() }),
+  event({ type: z.literal("item.equip"), key: z.string(), equipped: z.boolean(), unequip: z.array(z.string()).optional() }),
+  event({ type: z.literal("currency"), delta: currency }),
+  event({ type: z.literal("trade"), side: z.enum(["buy", "sell"]), key: z.string(), item: z.string(), qty: z.number(), delta: currency }),
+  event({
+    type: z.literal("action.use"),
+    action: z.string(),
+    slotLevel: z.number().optional(),
+    costs: z.array(cost),
+    effects: z.array(z.object(effectStart)).optional(),
+    concentration: z.boolean().optional(),
+    dash: z.boolean().optional(),
+    note: z.string().optional(),
+  }),
+  event({ type: z.literal("effect.add"), ...effectStart }),
+  event({ type: z.literal("effect.remove"), effect: z.string() }),
+  event({ type: z.literal("concentration.end") }),
+  event({ type: z.literal("turn.start") }),
+  event({ type: z.literal("combat.start") }),
+  event({ type: z.literal("combat.end") }),
+  event({ type: z.literal("rest"), kind: z.enum(["short", "long"]) }),
+  event({ type: z.literal("deathsave"), result: z.enum(["success", "failure", "reset"]) }),
+  event({ type: z.literal("roll"), label: z.string().optional(), expr: z.string(), total: z.number(), detail: z.string().optional() }),
+  event({ type: z.literal("note"), text: z.string(), feedback: z.boolean().optional() }),
+  event({ type: z.literal("revert"), target: z.string() }),
+]);
+
 export const CharacterSchema = z.object({
   schema: z.literal(1),
   id: z.string(),
@@ -257,12 +304,12 @@ export const CharacterSchema = z.object({
   packs: z.array(z.object({ id: z.string(), version: z.string() })),
   meta: z.object({ quickBuffs: z.array(z.object({ effect: z.string(), persistent: z.boolean().optional() })).optional() }).catchall(z.string().optional()),
   build: buildSchema,
-  play: z.array(z.object({ id: z.string(), at: z.number(), type: z.string() }).passthrough()),
+  play: z.array(PlayEventSchema),
   createdAt: z.number(),
   updatedAt: z.number(),
 });
 
-export type ParseResult<T> = { ok: true; value: T } | { ok: false; errors: string[] };
+export type ParseResult<T> = { ok: true; value: T; warnings?: string[] } | { ok: false; errors: string[] };
 
 function toResult<T>(r: { success: boolean; data?: unknown; error?: z.ZodError }): ParseResult<T> {
   if (r.success) return { ok: true, value: r.data as T };
@@ -270,4 +317,26 @@ function toResult<T>(r: { success: boolean; data?: unknown; error?: z.ZodError }
 }
 
 export const parseRulePack = (data: unknown): ParseResult<RulePack> => toResult(RulePackSchema.safeParse(data));
-export const parseCharacter = (data: unknown): ParseResult<Character> => toResult(CharacterSchema.safeParse(data));
+
+const importedCharacter = CharacterSchema.extend({ play: z.array(z.unknown()) });
+
+/** Play events this version can't replay (malformed, or a type from a newer version) are dropped with a warning; the character still imports. */
+export function parseCharacter(data: unknown): ParseResult<Character> {
+  const r = importedCharacter.safeParse(data);
+  if (!r.success) return toResult(r);
+  const play: PlayEvent[] = [];
+  const warnings: string[] = [];
+  r.data.play.forEach((raw, i) => {
+    const e = PlayEventSchema.safeParse(raw);
+    if (e.success) play.push(e.data as PlayEvent);
+    else warnings.push(`play.${i}: dropped ${droppedEvent(raw, e.error)}`);
+  });
+  return { ok: true, value: { ...r.data, play } as Character, ...(warnings.length ? { warnings } : {}) };
+}
+
+function droppedEvent(raw: unknown, error: z.ZodError): string {
+  const type = raw && typeof raw === "object" ? (raw as { type?: unknown }).type : undefined;
+  const issue = error.issues[0]!;
+  if (issue.path[0] === "type") return `event of unknown type ${JSON.stringify(type)}`;
+  return `${typeof type === "string" ? `"${type}" ` : ""}event (${issue.path.join(".") || "(root)"}: ${issue.message})`;
+}

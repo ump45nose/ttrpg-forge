@@ -8,6 +8,7 @@ import {
   flatTotal,
   gearIssues,
   localize,
+  parseCharacter,
   parseRulePack,
   type Build,
   type BuildOp,
@@ -308,6 +309,37 @@ describe("pack schema", () => {
   it("bilingual search", () => {
     expect(engine.reg.search("警觉").map((e) => e.id)).toEqual(["feat:alert"]);
     expect(engine.reg.search("fire", "spell").map((e) => e.id)).toEqual(["spell:fire-bolt"]);
+  });
+});
+
+describe("character import", () => {
+  const exported = (play: unknown[]): unknown => JSON.parse(JSON.stringify({ ...engine.newCharacter("T"), build: fighter(), play }));
+  const valid = [
+    { id: "a", at: 1, type: "hp.damage", amount: 5, damageType: "fire" },
+    { id: "b", at: 2, type: "action.use", action: "action:second-wind", costs: [{ economy: "bonus" }], effects: [{ effect: "effect:x", rounds: 10 }], fromNewerVersion: true },
+    { id: "c", at: 3, type: "revert", target: "a" },
+  ];
+
+  it("keeps valid play events, fields it does not know included", () => {
+    const r = parseCharacter(exported(valid));
+    expect(r.ok && r.value.play).toEqual(valid);
+    expect(r.ok && r.warnings).toBeUndefined();
+  });
+  it("drops malformed or unknown play events with a warning instead of breaking replay", () => {
+    const r = parseCharacter(
+      exported([valid[0], { id: "x", at: 4, type: "action.use", action: "action:attack" }, { id: "y", at: 5, type: "spell.channel" }, { id: "z", at: 6, type: "hp.heal", amount: "lots" }, valid[1]]),
+    );
+    if (!r.ok) throw new Error(r.errors.join("\n"));
+    expect(r.value.play.map((e) => e.id)).toEqual(["a", "b"]);
+    expect(r.warnings).toHaveLength(3);
+    expect(r.warnings![0]).toMatch(/^play\.1: .*action\.use.*costs/);
+    expect(r.warnings![1]).toMatch(/^play\.2: .*unknown type "spell\.channel"/);
+    expect(r.warnings![2]).toMatch(/^play\.3: .*hp\.heal.*amount/);
+    expect(() => engine.play(r.value)).not.toThrow();
+  });
+  it("still rejects a character that is broken outside the log", () => {
+    const r = parseCharacter({ ...(exported(valid) as object), build: { levels: "lots" } });
+    expect(r.ok).toBe(false);
   });
 });
 
