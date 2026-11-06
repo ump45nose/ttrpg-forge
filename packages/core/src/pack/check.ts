@@ -50,7 +50,8 @@ export function checkPack(data: unknown, base: RulePack[]): PackReport {
   for (const e of pack.entities) {
     if (seen.has(e.id)) errors.push(`${e.id}: defined twice in this pack`);
     seen.add(e.id);
-    if (!e.id.includes(":")) warnings.push(`${e.id}: ids are usually "<type>:<name>" (e.g. "feat:${e.id}")`);
+    if (!e.id.includes(":")) warnings.push(`${e.id}: ids are usually "<type>:<name>" (e.g. "${e.type}:${e.id}")`);
+    else if (e.type === "class" && !e.id.startsWith("class:")) warnings.push(`${e.id}: class ids need the "class:" prefix; formulas (@class.<name>.level) and the builder find classes by it`);
   }
 
   // references and formulas, entity by entity
@@ -162,6 +163,7 @@ export function checkPack(data: unknown, base: RulePack[]): PackReport {
     }
   };
   pack.entities.forEach(entity);
+  grants("globalGrants", pack.globalGrants);
   for (const p of pack.patches ?? []) {
     grants(`patch ${p.target}`, p.grants?.add);
     grants(`patch ${p.target} starting`, p.starting?.add);

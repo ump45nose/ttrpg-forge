@@ -45,4 +45,17 @@ describe("checkPack", () => {
       'patch class:fighter@2 remove {"type":"feature","id":"action-surges"} matched nothing',
     ]);
   });
+
+  it("checks the pack's global grants", () => {
+    const r = checkPack(house({ globalGrants: [{ type: "grant", entity: "feat:nope" }, { type: "modifier", target: "ac", value: "1 +" }] }), [fixturePack]);
+    expect(r.errors[0]).toBe("globalGrants: feat:nope does not exist");
+    expect(r.errors[1]).toMatch(/^globalGrants modifier ac: /);
+  });
+
+  it("warns about class ids without the class: prefix", () => {
+    const fighter = fixturePack.entities.find((e) => e.id === "class:fighter")!;
+    const r = checkPack(house({ entities: [{ ...fighter, id: "brew:fighter" }, { ...fighter, id: "fighter" }] }), [fixturePack]);
+    expect(r.warnings).toContain('brew:fighter: class ids need the "class:" prefix; formulas (@class.<name>.level) and the builder find classes by it');
+    expect(r.warnings).toContain('fighter: ids are usually "<type>:<name>" (e.g. "class:fighter")');
+  });
 });

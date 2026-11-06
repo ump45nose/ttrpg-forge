@@ -46,7 +46,7 @@ pnpm validate:pack 你的包.json
 
 ## 2. 实体类型与必填字段
 
-`id` 惯例写成 `<类型>:<名字>`：`feat:quick-draw`、`item:fire-tonic`、`class:artificer`。用自己的前缀（如 `house-`）可以避免和官方内容撞名。
+`id` 惯例写成 `<类型>:<名字>`：`feat:quick-draw`、`item:fire-tonic`、`class:artificer`。用自己的前缀（如 `house-`）可以避免和官方内容撞名。职业 id 必须以 `class:` 开头：公式里的 `@class.<名字>.level`、`@spell.<名字>.dc` 和构建器都靠它认出职业。
 
 所有实体都必填 `id`、`type`、`name`，可选 `summary`、`text`、`tags`、`prereq`、`grants`、`repeatable`、`art`、`accent`。各类型另需：
 
