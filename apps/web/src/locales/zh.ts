@@ -49,7 +49,6 @@ export const zh: Messages = {
     newTitle: "为你的英雄命名", namePlaceholder: "例如：莉拉·烬落", create: "开始", pending: "还有 {{n}} 项待选",
     continue: "继续车卡", play: "打开角色卡", deleted: "已删除 {{name}}",
     unnamed: "无名英雄", importChar: "导入角色",
-    homebrewFailed: "已导入 {{name}}，但随附的自定义内容没能保存到本机。",
     logDropped_one: "{{name}}：有 {{count}} 条日志无法读取，已跳过。", logDropped_other: "{{name}}：有 {{count}} 条日志无法读取，已跳过。",
   },
   builder: {

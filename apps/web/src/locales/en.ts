@@ -47,7 +47,6 @@ export const en = {
     newTitle: "Name your hero", namePlaceholder: "e.g. Lyra Emberfall", create: "Begin", pending: "{{n}} choices left",
     continue: "Continue building", play: "Open sheet", deleted: "Deleted {{name}}",
     unnamed: "Unnamed hero", importChar: "Import character",
-    homebrewFailed: "{{name}} was imported, but its custom content couldn't be saved on this device.",
     logDropped_one: "{{name}}: {{count}} log entry couldn't be read and was skipped.", logDropped_other: "{{name}}: {{count}} log entries couldn't be read and were skipped.",
   },
   builder: {

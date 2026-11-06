@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { DropdownMenu } from "radix-ui";
 import { useMemo, useRef, useState } from "react";
 import { useCharacters } from "../../app/characters";
-import { quotaHint } from "../../app/persist";
 import { useL, useT } from "../../app/i18n";
 import { useEngine, usePacks } from "../../app/packs";
 import { useSettings } from "../../app/settings";
@@ -61,12 +60,8 @@ export function Library() {
               // custom content travels with the character; keep any local version that already exists
               const local = usePacks.getState();
               const existing = new Set(local.packs.flatMap((p) => p.pack.entities.map((x) => x.id)));
-              try {
-                for (const e of homebrew) if (!existing.has(e.id)) await local.upsertLocal(e);
-                toast({ content: character.name, tone: "good" });
-              } catch (e) {
-                toast({ content: `${t("library.homebrewFailed", { name: character.name })} ${quotaHint(e)}`.trim(), tone: "bad" }, 8000);
-              }
+              for (const e of homebrew) if (!existing.has(e.id)) await local.upsertLocal(e);
+              toast({ content: character.name, tone: "good" });
               put(character);
               if (r.warnings?.length) toast({ content: t("library.logDropped", { name: character.name, count: r.warnings.length }), tone: "bad" }, 8000);
             } else toast({ content: r.errors.join("; "), tone: "bad" }, 6000);
