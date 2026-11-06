@@ -7,7 +7,9 @@ const files = import.meta.glob<PhbData>("../src/generated/phb.json", { eager: tr
 const data = Object.values(files)[0];
 
 describe.skipIf(!data)("PHB 2024 martial classes", () => {
-  const { pack } = buildPhbPack(data!);
+  // vitest still runs a skipped suite's body to collect its tests
+  if (!data) return;
+  const { pack } = buildPhbPack(data);
   const engine = new Engine([srd52, pack]);
   const choose = (c: Record<string, string[]>): BuildOp[] => Object.entries(c).map(([path, selected]) => ({ op: "setChoice", path, selected }));
   const act = (s: Sheet, zh: string) => s.actions.find((a) => localize(a.name, "zh") === zh);

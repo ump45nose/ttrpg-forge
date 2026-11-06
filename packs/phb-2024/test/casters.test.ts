@@ -8,7 +8,9 @@ const files = import.meta.glob<PhbData>("../src/generated/phb.json", { eager: tr
 const data = Object.values(files)[0];
 
 describe.skipIf(!data)("PHB 2024 spellcasting classes", () => {
-  const { pack } = buildPhbPack(data!);
+  // vitest still runs a skipped suite's body to collect its tests
+  if (!data) return;
+  const { pack } = buildPhbPack(data);
   const engine = new Engine([srd52, pack]);
   const act = (s: Sheet, zh: string) => s.actions.find((a) => localize(a.name, "zh") === zh);
   const ids = (s: Sheet) => s.spells.map((x) => x.spellId);
