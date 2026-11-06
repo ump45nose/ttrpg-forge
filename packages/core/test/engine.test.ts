@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { applyOps, canUse, emptyBuild, Engine, gearIssues, parseRulePack, type Build, type BuildOp, type CasterProgression, type Entity, type Grant } from "../src";
+import {
+  applyOps,
+  attackParts,
+  canUse,
+  emptyBuild,
+  Engine,
+  flatTotal,
+  gearIssues,
+  localize,
+  parseRulePack,
+  type Build,
+  type BuildOp,
+  type CasterProgression,
+  type Entity,
+  type Grant,
+  type Sheet,
+} from "../src";
 import { fixturePack } from "./fixture";
 
 const engine = new Engine([fixturePack]);
@@ -127,6 +143,46 @@ describe("derive: wizard spellcasting", () => {
     const s = engine.evaluate(applyOps(wizard(), [{ op: "setLevel", level: 3 }])).sheet;
     expect(s.slots).toEqual([4, 2]);
     expect(s.pendingCount).toBe(4);
+  });
+});
+
+describe("derive: spell attack bonuses", () => {
+  const e = new Engine([
+    fixturePack,
+    {
+      id: "test:focus",
+      version: "1",
+      system: "dnd5e-2024",
+      name: "test",
+      entities: [
+        { id: "effect:focus", type: "effect", name: "Focus", grants: [{ type: "modifier", target: "attack.spell", value: 2 }] },
+        { id: "effect:old-focus", type: "effect", name: "Old focus", grants: [{ type: "modifier", target: "spell.attack", value: 1 }] },
+        { id: "species:gifted", type: "species", name: "Gifted", size: "Medium", speed: 30, grants: [{ type: "spell", spell: "spell:fire-bolt", ability: "wis" }] },
+      ],
+    },
+  ]);
+  const sheetWith = (...effects: string[]) => {
+    const build = applyOps(wizard(), [{ op: "setSpecies", id: "species:gifted" }]);
+    return e.play({ ...e.newCharacter("T"), build, play: effects.map((effect, i) => ({ id: `e${i}`, at: i, type: "effect.add" as const, effect })) }).sheet;
+  };
+  /** Fire Bolt from the wizard class (Int) or from the species (its own Wis). */
+  const bolt = (s: Sheet, ability: "int" | "wis") => s.actions.find((a) => a.spell?.id === "spell:fire-bolt" && a.spell.ability === ability)!;
+
+  it("@attack.spell and @spell.attack both add to every spell attack", () => {
+    const base = sheetWith();
+    const s = sheetWith("effect:focus", "effect:old-focus");
+    expect(s.spellcasting[0]!.attack).toBe(base.spellcasting[0]!.attack + 3);
+    expect(bolt(s, "int").attack!.bonus).toBe(bolt(base, "int").attack!.bonus + 3);
+    expect(bolt(s, "wis").attack!.bonus).toBe(bolt(base, "wis").attack!.bonus + 3);
+  });
+  it("the roll breakdown names both bonuses", () => {
+    const s = sheetWith("effect:focus", "effect:old-focus");
+    for (const a of [bolt(s, "int"), bolt(s, "wis")]) {
+      const parts = attackParts(s, a);
+      expect(parts.map((p) => p.label)).toEqual(expect.arrayContaining(["Focus", "Old focus"]));
+      expect(parts.some((p) => localize(p.label, "en") === "Other bonuses")).toBe(false);
+      expect(flatTotal(parts)).toBe(a.attack!.bonus);
+    }
   });
 });
 

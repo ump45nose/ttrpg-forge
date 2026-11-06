@@ -65,7 +65,7 @@ export function attackParts(sheet: Sheet, a: ResolvedAction): RollPart[] {
     const mod = w ? w.mod : sheet.abilities[ability].mod;
     if (mod) parts.push({ value: mod, label: modLabel(ability) });
     if (!w || w.proficient) parts.push({ value: sheet.prof, label: PROF });
-    parts.push(...statParts(sheet, w ? `attack.${a.attack.kind}` : "spell.attack"));
+    for (const stat of w ? [`attack.${a.attack.kind}`] : ["attack.spell", "spell.attack"]) parts.push(...statParts(sheet, stat));
   }
   parts = reconcile(parts, a.attack.bonus, ability ? L("Other bonuses", "其他加值") : L("Attack bonus", "命中加值"));
   return [d20, ...parts, ...bonusDice(sheet, "attack", a.attack.kind, w?.properties)];

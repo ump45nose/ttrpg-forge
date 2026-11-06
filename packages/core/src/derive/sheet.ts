@@ -376,6 +376,8 @@ export function derive(reg: PackRegistry, build: Build, opts: DeriveOptions = {}
   stats.define("crit.bonus", () => 0, L("Natural 20 only", "仅天然 20"));
   stats.define("martial-arts.die", () => 0);
   for (const s of ["attack.melee", "attack.ranged", "attack.spell", "damage.melee", "damage.ranged", "spell.dc", "spell.attack"]) stats.define(s, () => 0);
+  /** Both targets add to spell attack rolls: `attack.spell` (documented for packs) and `spell.attack` (offered by the workshop). */
+  const spellAttackBonus = () => stats.get("attack.spell") + stats.get("spell.attack");
 
   // all modifiers from grants
   for (const c of col.grants) if (c.grant.type === "modifier") stats.addModifier(c as Collected<ModifierGrant>);
@@ -397,7 +399,7 @@ export function derive(reg: PackRegistry, build: Build, opts: DeriveOptions = {}
     const mod = stats.get(`ability.${g.ability}.mod`);
     stats.define(`spell.${short}.mod`, () => mod);
     stats.define(`spell.${short}.dc`, () => 8 + stats.get("prof") + mod + stats.get("spell.dc"), L("8 + proficiency + ability", "8 + 熟练 + 属性"));
-    stats.define(`spell.${short}.attack`, () => stats.get("prof") + mod + stats.get("spell.attack"), L("Proficiency + ability", "熟练 + 属性"));
+    stats.define(`spell.${short}.attack`, () => stats.get("prof") + mod + spellAttackBonus(), L("Proficiency + ability", "熟练 + 属性"));
     let maxSpellLevel = 0;
     if (g.progression === "pact") {
       pact = sys.pactSlots(lvl);
@@ -481,7 +483,7 @@ export function derive(reg: PackRegistry, build: Build, opts: DeriveOptions = {}
     const mod = stats.get(`ability.${ability}.mod`);
     const own = !!(inst.ability ?? chosen);
     const dc = sc && !own ? sc.dc : 8 + stats.get("prof") + mod + stats.get("spell.dc");
-    const attack = sc && !own ? sc.attack : stats.get("prof") + mod + stats.get("spell.attack");
+    const attack = sc && !own ? sc.attack : stats.get("prof") + mod + spellAttackBonus();
     let freeResource: string | undefined;
     if (inst.free) {
       freeResource = `free:${inst.path}`;

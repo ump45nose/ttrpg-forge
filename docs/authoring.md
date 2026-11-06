@@ -126,7 +126,7 @@ pnpm validate:pack 你的包.json
 | `@ability.<str…>.score` `.mod` | 属性值、调整值 |
 | `@save.<属性>` `@skill.<技能>` `@passive.<技能>` | 豁免、技能、被动值 |
 | `@ac` `@initiative` `@hp.max` `@speed.walk` / `fly` / `swim` / `climb` `@sense.darkvision` | 同名数值，也都可以作为 modifier 的 `target` |
-| `@attack.melee` / `ranged` / `spell`、`@damage.melee` / `ranged`、`@crit.bonus` | 只给 modifier 当 `target` 用：额外命中、额外伤害、扩大重击范围 |
+| `@attack.melee` / `ranged` / `spell`、`@damage.melee` / `ranged`、`@crit.bonus` | 只给 modifier 当 `target` 用：额外命中（`melee` / `ranged` 加在武器攻击上，`spell` 加在所有法术攻击上）、额外伤害、扩大重击范围 |
 | `@spell.<职业>.dc` / `.attack` / `.mod` / `.max-level` | 某职业的法术 DC、法术攻击、施法属性调整值、最高可用法术环阶 |
 | `@resource.<id>.max` | 资源上限 |
 | `@tag.<标签>` | 有这个标签时为 1 |
