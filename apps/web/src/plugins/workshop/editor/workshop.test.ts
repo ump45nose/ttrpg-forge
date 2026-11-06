@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { autofill, quickBuild } from "../../../../../../packs/srd-5.2.1/test/autofill";
 import { classToForm, defaultCaster, defaultClassForm, formToClass, formToSubclass, levelsAboveMax, parseTable, reparentTags, slugOf, subclassToForm, tableFormula } from "./classTemplate";
 import { choiceLists, featToForm, formToFeat, formToSpell, spellLists, spellToForm, withChoiceLists } from "./contentTemplates";
+import { ignoredKeys } from "./check";
 import { blankEntity, cloneEntity, WORKSHOP_TYPES } from "./factory";
 import { parseKit } from "./templates";
 
@@ -150,6 +151,16 @@ describe("workshop: class form", () => {
     const b = engine.evaluate(quickBuild(engine, copy.id, undefined, 2)).sheet;
     expect(b.resources.map((r) => r.max)).toEqual(a.resources.map((r) => r.max));
     expect(b.hpMax).toBe(a.hpMax);
+  });
+});
+
+describe("workshop: saving", () => {
+  it("names the JSON keys parsing would drop, and none for well-formed content", () => {
+    const fireBolt = base.reg.getOf("spell", "spell:fire-bolt")!;
+    const typo = JSON.parse(JSON.stringify({ ...fireBolt, levle: 0, action: { ...fireBolt.action, damge: [] } }));
+    expect(ignoredKeys(typo, EntitySchema.parse(typo))).toEqual(["action.damge", "levle"]);
+    const json = JSON.parse(JSON.stringify(srd52.entities));
+    expect(json.flatMap((e: unknown) => ignoredKeys(e, EntitySchema.parse(e)))).toEqual([]);
   });
 });
 

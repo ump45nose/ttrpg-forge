@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import { useT } from "../../../app/i18n";
 import { cn } from "../../../ui/cn";
 import { toast } from "../../../ui/Toast";
+import { ignoredKeys } from "./check";
 
 /** Text that doesn't parse or validate yet, kept so nothing the user typed is lost. */
 export interface JsonDraft {
@@ -39,6 +40,8 @@ export function JsonEditor<T>({
   const report = useContext(JsonGuard);
   const [text, setText] = useState(() => draft?.text ?? JSON.stringify(value, null, 2));
   const [errors, setErrors] = useState<string[]>(draft?.errors ?? []);
+  // valid, but with fields the format doesn't have: they are not saved
+  const [ignored, setIgnored] = useState<string[]>([]);
   // what this editor last handed out: when it comes back as `value`, the text is already right
   const emitted = useRef<string | undefined>(draft ? JSON.stringify(value) : undefined);
 
@@ -48,6 +51,7 @@ export function JsonEditor<T>({
     emitted.current = json;
     setText(JSON.stringify(value, null, 2));
     setErrors([]);
+    setIgnored([]);
   }, [value]);
   useEffect(() => report?.(id, errors.length > 0), [report, id, errors.length]);
   useEffect(() => () => report?.(id, false), [report, id]);
@@ -66,6 +70,7 @@ export function JsonEditor<T>({
     const r = validate(parsed);
     if (r.ok) {
       setErrors([]);
+      setIgnored(ignoredKeys(parsed, r.value));
       onDraft?.(null);
       emitted.current = JSON.stringify(r.value);
       onValid(r.value);
@@ -95,8 +100,16 @@ export function JsonEditor<T>({
           ))}
         </ul>
       ) : (
-        <div className="flex items-center gap-1.5 text-xs text-good">
-          <CircleCheck size={13} /> {t("homebrew.valid")}
+        <div className="space-y-0.5 text-xs">
+          <div className="flex items-center gap-1.5 text-good">
+            <CircleCheck size={13} /> {t("homebrew.valid")}
+          </div>
+          {ignored.length > 0 && (
+            <p className="flex gap-1.5 text-warn">
+              <TriangleAlert size={13} className="mt-px shrink-0" />
+              {t("workshop.ignoredKeys", { keys: ignored.slice(0, 6).join(", ") + (ignored.length > 6 ? " …" : "") })}
+            </p>
+          )}
         </div>
       )}
     </div>
