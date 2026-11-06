@@ -3,11 +3,12 @@ import type { Currency } from "../schema/types";
 export type Coin = keyof Currency;
 /** Value of each coin in copper. */
 export const COIN_CP: Record<Coin, number> = { cp: 1, sp: 10, ep: 50, gp: 100, pp: 1000 };
-const DESC: Coin[] = ["pp", "gp", "ep", "sp", "cp"];
+/** From the most valuable coin down. */
+export const COIN_ORDER: readonly Coin[] = ["pp", "gp", "ep", "sp", "cp"];
 /** Change is handed back in the everyday coins. */
 const CHANGE: Coin[] = ["gp", "sp", "cp"];
 
-export const toCp = (c: Currency): number => DESC.reduce((n, k) => n + (c[k] ?? 0) * COIN_CP[k], 0);
+export const toCp = (c: Currency): number => COIN_ORDER.reduce((n, k) => n + (c[k] ?? 0) * COIN_CP[k], 0);
 
 /** Copper as the fewest everyday coins (gp, sp, cp). */
 export function fromCp(cp: number): Currency {
@@ -43,7 +44,7 @@ export function pay(purse: Currency, priceCp: number): Currency | null {
   const delta: Currency = {};
   const left: Currency = { ...purse };
   let rest = priceCp;
-  for (const k of DESC) {
+  for (const k of COIN_ORDER) {
     const use = Math.min(left[k] ?? 0, Math.floor(rest / COIN_CP[k]));
     if (!use) continue;
     delta[k] = -use;
@@ -52,10 +53,10 @@ export function pay(purse: Currency, priceCp: number): Currency | null {
   }
   if (rest > 0) {
     // every coin still in the purse is now worth more than what is owed
-    const coin = [...DESC].reverse().find((k) => (left[k] ?? 0) > 0)!;
+    const coin = [...COIN_ORDER].reverse().find((k) => (left[k] ?? 0) > 0)!;
     delta[coin] = (delta[coin] ?? 0) - 1;
     for (const [k, v] of Object.entries(fromCp(COIN_CP[coin] - rest)) as [Coin, number][]) delta[k] = (delta[k] ?? 0) + v;
   }
-  for (const k of DESC) if (delta[k] === 0) delete delta[k];
+  for (const k of COIN_ORDER) if (delta[k] === 0) delete delta[k];
   return delta;
 }
