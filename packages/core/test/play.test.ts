@@ -15,6 +15,7 @@ import {
   revertedIds,
   slotsRemaining,
   undoTarget,
+  uniqueEvents,
   type Character,
   type NewEvent,
   type RulePack,
@@ -335,6 +336,7 @@ describe("play: undo / redo / idempotency", () => {
     const e = push(c, { type: "hp.damage", amount: 2 });
     c.play.push({ ...e });
     expect(engine.play(c).state.damage).toBe(2);
+    expect(uniqueEvents(c.play)).toEqual([e]);
   });
 
   it("undo / redo read duplicates the way replay does", () => {

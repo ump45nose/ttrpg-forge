@@ -1,4 +1,4 @@
-import { revertedIds, type PlayEvent } from "@forge/core";
+import { revertedIds, uniqueEvents, type PlayEvent } from "@forge/core";
 import { Dices, Heart, MessageSquareWarning, Moon, RotateCcw, RotateCw, Sparkles, Swords, TimerReset } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../ui/Button";
@@ -42,7 +42,7 @@ function Entries({ limit }: { limit?: number }) {
   const { character, sheet, build, toggle } = usePlay();
   const text = useEventText(sheet, character.play, build);
   const reverted = revertedIds(character.play);
-  const events = character.play.filter((e) => e.type !== "revert").reverse();
+  const events = uniqueEvents(character.play).filter((e) => e.type !== "revert").reverse();
   const shown = limit ? events.slice(0, limit) : events;
   const time = new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en", { hour: "2-digit", minute: "2-digit" });
   return (

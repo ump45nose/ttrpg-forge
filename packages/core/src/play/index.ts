@@ -67,7 +67,7 @@ export function initialPlayState(): PlayState {
 }
 
 /** Each event once, at its first position: merged logs and double taps repeat events. */
-function uniqueEvents(events: PlayEvent[]): PlayEvent[] {
+export function uniqueEvents(events: PlayEvent[]): PlayEvent[] {
   const seen = new Set<string>();
   return events.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)));
 }
