@@ -15,12 +15,12 @@ export interface PluginManifest {
   version: string;
   name: LocalizedText;
   description?: LocalizedText;
-  /** Semver range of the host API this plugin was built for. */
+  /** Semver range of HOST_API_VERSION this plugin works with (see `satisfies`); outside it, the plugin stays off. */
   engine: string;
   kind: PluginKind;
   /** Built-in plugins can't be removed, only disabled. */
   builtin?: boolean;
-  /** Plugins that must be enabled first. */
+  /** Plugins this one needs: enabling it enables them first, and it stays off while one is missing or blocked. */
   requires?: string[];
 }
 
@@ -135,11 +135,14 @@ export function satisfies(version: string, range: string): boolean {
   return !end || compare(v, end) < 0;
 }
 
+/** Why a registered plugin stays off: its `engine` range rejects HOST_API_VERSION, or requirement `id` isn't registered, is blocked itself, or requires this plugin back. */
+export type PluginBlock = { reason: "engine" } | { reason: "missing" | "requires" | "cycle"; id: string };
+
 export class PluginHost<C = unknown> implements PluginHostApi<C> {
   private plugins = new Map<string, Plugin<C>>();
   private enabled = new Set<string>();
-  /** Plugins whose dependencies are being enabled right now: a `requires` cycle stops here. */
-  private enabling = new Set<string>();
+  /** Asked to be enabled while blocked: tried again whenever another plugin registers. */
+  private waiting = new Set<string>();
   private late = new Map<string, Contributions<C>[]>();
   private teardown = new Map<string, () => void>();
   private handlers = new Map<keyof HostEvents, Set<Handler<never>>>();
@@ -148,25 +151,48 @@ export class PluginHost<C = unknown> implements PluginHostApi<C> {
   register(plugin: Plugin<C>, enabled = true) {
     this.plugins.set(plugin.manifest.id, plugin);
     if (enabled) this.enable(plugin.manifest.id);
+    for (const id of this.waiting) this.enable(id);
   }
 
-  list(): { plugin: Plugin<C>; enabled: boolean }[] {
-    return [...this.plugins.values()].map((plugin) => ({ plugin, enabled: this.enabled.has(plugin.manifest.id) }));
+  list(): { plugin: Plugin<C>; enabled: boolean; blocked?: PluginBlock }[] {
+    return [...this.plugins.values()].map((plugin) => {
+      const enabled = this.enabled.has(plugin.manifest.id);
+      return { plugin, enabled, blocked: enabled ? undefined : this.blocked(plugin.manifest) };
+    });
   }
 
   isEnabled(id: string) {
     return this.enabled.has(id);
   }
 
+  private blocked({ id, engine, requires = [] }: PluginManifest): PluginBlock | undefined {
+    if (!satisfies(HOST_API_VERSION, engine)) return { reason: "engine" };
+    for (const dep of requires) {
+      const req = this.plugins.get(dep);
+      if (!req) return { reason: "missing", id: dep };
+      if (this.reaches(dep, id)) return { reason: "cycle", id: dep };
+      if (this.blocked(req.manifest)) return { reason: "requires", id: dep };
+    }
+  }
+
+  /** Whether `to` is `from` or one of its requirements, directly or through others. */
+  private reaches(from: string, to: string, seen = new Set<string>()): boolean {
+    if (from === to) return true;
+    if (seen.has(from)) return false;
+    seen.add(from);
+    return (this.plugins.get(from)?.manifest.requires ?? []).some((dep) => this.reaches(dep, to, seen));
+  }
+
+  /** Enables a plugin after its requirements. A blocked one stays off until a later registration unblocks it. */
   enable(id: string) {
     const p = this.plugins.get(id);
-    if (!p || this.enabled.has(id) || this.enabling.has(id)) return;
-    this.enabling.add(id);
-    try {
-      for (const dep of p.manifest.requires ?? []) this.enable(dep);
-    } finally {
-      this.enabling.delete(id);
+    if (!p || this.enabled.has(id)) return;
+    if (this.blocked(p.manifest)) {
+      this.waiting.add(id);
+      return;
     }
+    this.waiting.delete(id);
+    for (const dep of p.manifest.requires ?? []) this.enable(dep);
     this.enabled.add(id);
     const off = p.setup?.(this);
     if (off) this.teardown.set(id, off);
@@ -174,6 +200,7 @@ export class PluginHost<C = unknown> implements PluginHostApi<C> {
   }
 
   disable(id: string) {
+    this.waiting.delete(id);
     if (!this.enabled.delete(id)) return;
     this.teardown.get(id)?.();
     this.teardown.delete(id);
