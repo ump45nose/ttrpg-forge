@@ -115,11 +115,6 @@ export function classLevels(build: Build): { order: string[]; levels: Map<string
   return { order, levels };
 }
 
-function classOfPath(path: string): string | undefined {
-  const m = /^(class:[^@/=]+)/.exec(path);
-  return m?.[1];
-}
-
 export function collect(reg: PackRegistry, build: Build, activeEffects: string[] = []): CollectResult {
   const res: CollectResult = {
     grants: [],
@@ -167,7 +162,7 @@ export function collect(reg: PackRegistry, build: Build, activeEffects: string[]
             spellId: g.spell,
             path: `${source.path}/${g.spell}`,
             source,
-            classId: classOfPath(source.path),
+            classId: source.classId,
             ability: g.ability,
             abilityFrom: g.abilityFrom,
             alwaysPrepared: g.alwaysPrepared ?? true,
@@ -204,7 +199,7 @@ export function collect(reg: PackRegistry, build: Build, activeEffects: string[]
               spellId: e.id,
               path: `${path}=${sel}`,
               source,
-              classId: classOfPath(path),
+              classId: source.classId,
               ability: from.spell?.ability,
               alwaysPrepared: from.spell?.alwaysPrepared,
               free: from.spell?.free,
@@ -245,7 +240,7 @@ export function collect(reg: PackRegistry, build: Build, activeEffects: string[]
       e.type === "species" || e.type === "background" || e.type === "class" || e.type === "subclass" || e.type === "feat" || e.type === "item" || e.type === "spell"
         ? e.type
         : "effect";
-    const source: SourceRef = { path, kind, name: e.name, entityId: e.id, classId: parent.classId ?? classOfPath(path) };
+    const source: SourceRef = { path, kind, name: e.name, entityId: e.id, classId: parent.classId };
     res.entities.push({ path, entity: e, source, viaChoice });
     if (e.type === "subclass") {
       const lvl = levels.get(e.classId) ?? 0;

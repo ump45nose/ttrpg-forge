@@ -189,6 +189,48 @@ describe("derive: spell attack bonuses", () => {
   });
 });
 
+describe("derive: a class id without the class: prefix", () => {
+  const e = new Engine([
+    fixturePack,
+    {
+      id: "test:mage",
+      version: "1",
+      system: "dnd5e-2024",
+      name: "test",
+      entities: [
+        {
+          id: "brew:mage",
+          type: "class",
+          name: "Mage",
+          hitDie: 6,
+          primaryAbility: ["int"],
+          subclassLevel: 3,
+          starting: [],
+          multiclass: [],
+          levels: {
+            "1": [
+              { type: "spellcasting", classId: "brew:mage", ability: "int", progression: "full", list: "wizard", mode: "known" },
+              { type: "spell", spell: "spell:fire-bolt" },
+              { type: "choice", id: "spells", name: "Spells", count: 1, from: { kind: "entity", entityType: "spell", tags: ["wizard"], minLevel: 1, maxLevel: 1 } },
+            ],
+          },
+        },
+      ],
+    },
+  ]);
+  it("still casts the spells it grants with its own ability", () => {
+    const { sheet } = e.evaluate(
+      applyOps(emptyBuild(), [
+        { op: "setAbilities", method: "standard", scores: { str: 8, dex: 14, con: 13, int: 12, wis: 10, cha: 15 } },
+        { op: "setClass", id: "brew:mage" },
+        { op: "setChoice", path: "brew:mage@1/spells", selected: ["spell:magic-missile"] },
+      ]),
+    );
+    expect(sheet.spellcasting[0]).toMatchObject({ classId: "brew:mage", dc: 11 });
+    for (const id of ["spell:fire-bolt", "spell:magic-missile"]) expect(sheet.spells.find((s) => s.spellId === id)).toMatchObject({ classId: "brew:mage", ability: "int", dc: 11 });
+  });
+});
+
 describe("derive: multiclass spellcasting (2024 rules)", () => {
   const caster = (id: string, levels: Record<string, Grant[]>): Entity => ({ id, type: "class", name: id, hitDie: 8, primaryAbility: ["int"], subclassLevel: 3, starting: [], multiclass: [], levels });
   const casting = (classId: string, progression: CasterProgression): Grant => ({ type: "spellcasting", classId, ability: "int", progression, list: "wizard", mode: "known" });
