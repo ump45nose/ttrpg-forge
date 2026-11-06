@@ -2,7 +2,7 @@ import { applyOps, emptyBuild, Engine, EntitySchema, localize, type ClassEntity,
 import { srd52 } from "@forge/pack-srd52";
 import { describe, expect, it } from "vitest";
 import { autofill, quickBuild } from "../../../../../../packs/srd-5.2.1/test/autofill";
-import { classToForm, defaultCaster, defaultClassForm, formToClass, formToSubclass, parseTable, slugOf, tableFormula } from "./classTemplate";
+import { classToForm, defaultCaster, defaultClassForm, formToClass, formToSubclass, parseTable, reparentTags, slugOf, subclassToForm, tableFormula } from "./classTemplate";
 import { featToForm, formToFeat, formToSpell, spellToForm } from "./contentTemplates";
 import { blankEntity, cloneEntity, WORKSHOP_TYPES } from "./factory";
 import { parseKit } from "./templates";
@@ -108,6 +108,20 @@ describe("workshop: class form", () => {
     // the subclass's AC bonus applies
     const plain = new Engine([srd52, local([cls, { ...sub, levels: {} }])]).evaluate(b).sheet;
     expect(s.ac).toBe(plain.ac + 1);
+  });
+
+  it("moving a subclass to another class tags it for that class only, through later edits", () => {
+    const evoker = base.reg.getOf("subclass", "subclass:evoker")!;
+    // the form's way: pick the parent, then keep typing; each edit rebuilds from the live entity
+    let f = subclassToForm(evoker, "zh");
+    f = { ...f, classId: "class:fighter", tags: reparentTags(f.tags, f.classId, "class:fighter") };
+    let live = formToSubclass(f, evoker, "zh");
+    f = { ...f, name: "战法师" };
+    live = formToSubclass(f, live, "zh");
+    expect(live.tags).toEqual(["fighter", ...(evoker.tags ?? []).filter((x) => x !== "wizard")]);
+    const engine = new Engine([srd52, local([live])]);
+    const s = engine.evaluate(quickBuild(engine, "class:wizard", undefined, 3)).sheet;
+    expect(engine.options(s, "class:wizard@3/subclass").some((c) => c.id === evoker.id)).toBe(false);
   });
 
   it("a cloned class re-points its own formulas and derives like the original", () => {

@@ -272,11 +272,13 @@ export function subclassToForm(e: SubclassEntity, locale: "en" | "zh"): Subclass
   return { id: e.id, name: plain(e.name, locale), summary: plain(e.summary, locale), text: plain(e.text, locale), accent: e.accent, classId: e.classId, levels: { ...e.levels }, tags: e.tags ?? [] };
 }
 
+/** Form tags after moving the subclass from one class to another: the old class's tag goes. */
+export const reparentTags = (tags: string[], from: string, to: string) => tags.filter((t) => t !== slugOf(from) && t !== slugOf(to));
+
 export function formToSubclass(f: SubclassForm, base?: SubclassEntity, locale: "en" | "zh" = "zh"): SubclassEntity {
   const cls = slugOf(f.classId);
-  const oldCls = base ? slugOf(base.classId) : undefined;
   // the parent-class tag is what the class's subclass choice filters on
-  const tags = [cls, ...f.tags.filter((t) => t !== cls && t !== oldCls)];
+  const tags = [cls, ...f.tags.filter((t) => t !== cls)];
   const levels = Object.fromEntries(Object.entries(f.levels).filter(([, g]) => g.length));
   return {
     ...(base ?? {}),

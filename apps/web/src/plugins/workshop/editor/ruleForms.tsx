@@ -6,7 +6,7 @@ import { useNames } from "../../../features/common/names";
 import { Button } from "../../../ui/Button";
 import { Input, Textarea } from "../../../ui/Field";
 import { Tabs } from "../../../ui/Tabs";
-import { classToForm, DEFAULT_ASI, defaultCaster, formToClass, formToSubclass, generatedSpellChoices, parseTable, PRESET_TABLES, slugOf, subclassToForm, tableFormula, type CasterForm, type ClassForm, type SubclassForm } from "./classTemplate";
+import { classToForm, DEFAULT_ASI, defaultCaster, formToClass, formToSubclass, generatedSpellChoices, parseTable, PRESET_TABLES, reparentTags, slugOf, subclassToForm, tableFormula, type CasterForm, type ClassForm, type SubclassForm } from "./classTemplate";
 import { CAST_TEXT, FEAT_CATEGORIES, featToForm, formToFeat, formToRule, formToSpell, ruleToForm, SCHOOLS, spellLists, spellToForm, TERM_CATEGORIES, type FeatForm, type RuleForm, type SpellForm } from "./contentTemplates";
 import { Field, MultiPick, Select, toFormula } from "./fields";
 import { LevelsEditor } from "./LevelsEditor";
@@ -244,7 +244,7 @@ export function SubclassFormView({ e, locale, onChange }: Props<SubclassEntity>)
   return (
     <div className="space-y-5">
       <Field label={t("workshop.parentClass")}>
-        <Select value={f.classId} onChange={(classId) => set({ classId })} options={classes.map((c) => ({ id: c.id, label: n.l(c.name, { mono: true }) }))} />
+        <Select value={f.classId} onChange={(classId) => set({ classId, tags: reparentTags(f.tags, f.classId, classId) })} options={classes.map((c) => ({ id: c.id, label: n.l(c.name, { mono: true }) }))} />
       </Field>
       <NameFields name={f.name} summary={f.summary} text={f.text} onChange={set} />
       <Field label={t("workshop.accent")} hint={t("common.optional")}>
