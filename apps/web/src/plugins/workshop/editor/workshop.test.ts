@@ -5,6 +5,7 @@ import { autofill, quickBuild } from "../../../../../../packs/srd-5.2.1/test/aut
 import { classToForm, defaultCaster, defaultClassForm, formToClass, formToSubclass, parseTable, slugOf, tableFormula } from "./classTemplate";
 import { featToForm, formToFeat, formToSpell, spellToForm } from "./contentTemplates";
 import { blankEntity, cloneEntity, WORKSHOP_TYPES } from "./factory";
+import { parseKit } from "./templates";
 
 const base = new Engine([srd52]);
 const local = (entities: Entity[]): RulePack => ({ id: "local:homebrew", version: "1", system: srd52.system, name: "Local", entities });
@@ -34,6 +35,17 @@ describe("workshop: class form", () => {
       const b = overridden.evaluate(quickBuild(overridden, cls.id, sub, 8)).sheet;
       expect(fingerprint(b), cls.id).toEqual(fingerprint(a));
     }
+  });
+
+  it("an untouched starting kit stays as it was; an edited one keeps its option ids and names", () => {
+    const wizard = base.reg.getOf("class", "class:wizard")!;
+    const kitOf = (c: ClassEntity) => c.starting.find((g) => g.type === "choice" && g.id === "equipment")!;
+    const f = classToForm(wizard, "zh");
+    expect(f.hasKit).toBe(true);
+    expect(kitOf(formToClass(f, wizard, "zh"))).toEqual(kitOf(wizard));
+    const edited = kitOf(formToClass({ ...f, kit: f.kit.map((k) => (k.item === "item:dagger" ? { ...k, qty: 3 } : k)) }, wizard, "zh"));
+    expect(edited.type === "choice" && edited.from.kind === "options" && edited.from.options.map((o) => `${o.id}:${localize(o.name, "en")}`)).toEqual(["a:Staff & Spellbook", "b:55 GP", "custom:Custom"]);
+    expect(parseKit(edited)?.kit.find((k) => k.item === "item:dagger")?.qty).toBe(3);
   });
 
   it("per-level tables parse back from formulas", () => {

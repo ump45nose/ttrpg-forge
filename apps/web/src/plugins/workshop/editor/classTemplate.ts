@@ -1,5 +1,5 @@
 import type { Ability, CasterProgression, ClassEntity, Formula, Grant, SpellcastingGrant, SubclassEntity } from "@forge/core";
-import { keepL, L, newLocalId, plain, type Kit } from "./templates";
+import { keepL, kitGrant, L, newLocalId, parseKit, plain, type KitForm } from "./templates";
 
 /**
  * Class / subclass form <-> entity. The form owns the parts it can model (proficiencies,
@@ -60,7 +60,7 @@ export interface AsiAt {
   id: string;
 }
 
-export interface ClassForm {
+export interface ClassForm extends KitForm {
   id: string;
   name: string;
   summary: string;
@@ -79,9 +79,6 @@ export interface ClassForm {
   /** Empty = any skill. */
   skills: string[];
   hasKit: boolean;
-  kit: Kit[];
-  kitGold: number;
-  altGold: number;
   startingExtra: Grant[];
   multiclass: Grant[];
   caster: CasterForm | null;
@@ -137,41 +134,6 @@ export function defaultCaster(slug: string, progression: CasterProgression = "fu
     cantrips: progression === "half" ? 0 : tableFormula(slug, progression === "third" ? [0, 0, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] : PRESET_TABLES.fullCantrips),
     prepared: tableFormula(slug, [...prepared]),
     auto: true,
-  };
-}
-
-/* ───────────── kit (shared with backgrounds) ───────────── */
-
-function parseKit(g: Grant): { kit: Kit[]; kitGold: number; altGold: number } | undefined {
-  if (g.type !== "choice" || g.id !== "equipment" || g.from.kind !== "options") return undefined;
-  const [a, b, ...rest] = g.from.options;
-  if (!a || !b || rest.some((o) => o.id !== "custom")) return undefined;
-  const onlyGold = b.grants.length === 1 && b.grants[0]!.type === "item" && b.grants[0]!.item === "item:gp";
-  if (!onlyGold || a.grants.some((x) => x.type !== "item")) return undefined;
-  const out = { kit: [] as Kit[], kitGold: 0, altGold: b.grants[0]!.type === "item" ? (b.grants[0]!.qty ?? 0) : 0 };
-  for (const it of a.grants) {
-    if (it.type !== "item") continue;
-    if (it.item === "item:gp") out.kitGold += it.qty ?? 1;
-    else out.kit.push({ item: it.item, qty: it.qty ?? 1, ...(it.equipped ? { equipped: true } : {}) });
-  }
-  return out;
-}
-
-export function kitGrant(kit: Kit[], kitGold: number, altGold: number): Grant {
-  const items: Grant[] = [...kit.map((k): Grant => ({ type: "item", item: k.item, qty: k.qty, ...(k.equipped ? { equipped: true } : {}) })), ...(kitGold ? [{ type: "item", item: "item:gp", qty: kitGold } as Grant] : [])];
-  return {
-    type: "choice",
-    id: "equipment",
-    name: { en: "Starting Equipment", zh: "起始装备" },
-    count: 1,
-    from: {
-      kind: "options",
-      options: [
-        { id: "a", name: { en: "Kit", zh: "装备包" }, grants: items },
-        { id: "b", name: { en: `${altGold} GP`, zh: `${altGold} 金币` }, grants: [{ type: "item", item: "item:gp", qty: altGold }] },
-        { id: "custom", name: { en: "Custom", zh: "自定义" }, text: { en: "Assemble your own gear under Equipment & Inventory.", zh: "在「装备与背包」中自行添加。" }, grants: [] },
-      ],
-    },
   };
 }
 
@@ -254,7 +216,7 @@ export function formToClass(f: ClassForm, base?: ClassEntity, locale: "en" | "zh
     ...f.tools.map((key): Grant => ({ type: "proficiency", kind: "tool", key })),
   ];
   if (f.skillCount > 0) starting.push({ type: "choice", id: "skills", name: { en: "Skills", zh: "技能" }, count: f.skillCount, from: { kind: "proficiency", profKind: "skill", keys: f.skills.length ? f.skills : "any" } });
-  if (f.hasKit) starting.push(kitGrant(f.kit, f.kitGold, f.altGold));
+  if (f.hasKit) starting.push(kitGrant(f, base?.starting.find((g) => parseKit(g))));
   starting.push(...f.startingExtra);
 
   const gen = f.caster?.auto ? generatedSpellChoices(slug, f.caster) : {};

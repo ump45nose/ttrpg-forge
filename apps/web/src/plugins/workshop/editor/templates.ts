@@ -27,7 +27,56 @@ export interface Kit {
   equipped?: boolean;
 }
 
-export interface BackgroundForm {
+/** Starting equipment as the forms edit it: option A's items (and gold), or option B's gold. */
+export interface KitForm {
+  kit: Kit[];
+  kitGold: number;
+  /** Gold offered instead of the kit. */
+  altGold: number;
+}
+
+/** The "equipment" choice the forms can edit (A: only items, B: only gold, then only "custom"); undefined for anything else, which is kept as is. */
+export function parseKit(g: Grant): KitForm | undefined {
+  if (g.type !== "choice" || g.id !== "equipment" || g.from.kind !== "options") return undefined;
+  const [a, b, ...rest] = g.from.options;
+  const gold = b?.grants[0];
+  if (!a || b?.grants.length !== 1 || gold?.type !== "item" || gold.item !== "item:gp" || a.grants.some((x) => x.type !== "item") || rest.some((o) => o.id !== "custom")) return undefined;
+  const out: KitForm = { kit: [], kitGold: 0, altGold: gold.qty ?? 1 };
+  for (const it of a.grants) {
+    if (it.type !== "item") continue;
+    if (it.item === "item:gp") out.kitGold += it.qty ?? 1;
+    else out.kit.push({ item: it.item, qty: it.qty ?? 1, ...(it.equipped ? { equipped: true } : {}) });
+  }
+  return out;
+}
+
+const kitKey = (k: KitForm) => JSON.stringify([k.kit.map((x) => [x.item, x.qty, !!x.equipped]), k.kitGold, k.altGold]);
+
+/** The kit as an "equipment" choice. `base` is the choice it was read from: kept as is while the kit is unchanged, otherwise its option ids and names carry over. */
+export function kitGrant(k: KitForm, base?: Grant): Grant {
+  const old = base && parseKit(base);
+  const prev = old && base?.type === "choice" ? base : undefined;
+  if (old && prev && kitKey(old) === kitKey(k)) return prev;
+  const [a, b, ...rest] = prev?.from.kind === "options" ? prev.from.options : [];
+  const items: Grant[] = [...k.kit.map((x): Grant => ({ type: "item", item: x.item, qty: x.qty, ...(x.equipped ? { equipped: true } : {}) })), ...(k.kitGold ? [{ type: "item", item: "item:gp", qty: k.kitGold } as Grant] : [])];
+  return {
+    ...prev,
+    type: "choice",
+    id: "equipment",
+    name: prev?.name ?? { en: "Starting Equipment", zh: "起始装备" },
+    count: 1,
+    from: {
+      kind: "options",
+      options: [
+        { ...a, id: a?.id ?? "a", name: a?.name ?? { en: "Kit", zh: "装备包" }, grants: items },
+        { ...b, id: b?.id ?? "b", name: b && old?.altGold === k.altGold ? b.name : { en: `${k.altGold} GP`, zh: `${k.altGold} 金币` }, grants: [{ type: "item", item: "item:gp", qty: k.altGold }] },
+        ...(rest.length ? rest : [{ id: "custom", name: { en: "Custom", zh: "自定义" }, text: { en: "Assemble your own gear under Equipment & Inventory.", zh: "在「装备与背包」中自行添加。" }, grants: [] }]),
+      ],
+    },
+  };
+}
+
+export interface BackgroundForm extends KitForm {
   id: string;
   name: string;
   summary: string;
@@ -36,33 +85,23 @@ export interface BackgroundForm {
   feat: string;
   skills: string[];
   tools: string[];
-  kit: Kit[];
-  kitGold: number;
-  /** Gold offered instead of the kit (2024 default 50). */
-  altGold: number;
   extra: Grant[];
   accent?: string;
 }
 
-const isEquipmentChoice = (g: Grant) => g.type === "choice" && g.id === "equipment" && g.from.kind === "options";
+/** An equipment choice the kit fields can't model: it's kept in `extra`, and the form offers no second one. */
+export const hasOtherKit = (f: BackgroundForm) => f.extra.some((g) => g.type === "choice" && g.id === "equipment");
 
 export function backgroundToForm(e: BackgroundEntity | undefined, locale: "en" | "zh"): BackgroundForm {
-  const f: BackgroundForm = { id: e?.id ?? newLocalId("background"), name: plain(e?.name, locale), summary: plain(e?.summary, locale), text: plain(e?.text, locale), abilities: [], feat: "", skills: [], tools: [], kit: [], kitGold: 0, altGold: 50, extra: [], accent: e?.accent };
+  const f: BackgroundForm = { id: e?.id ?? newLocalId("background"), name: plain(e?.name, locale), summary: plain(e?.summary, locale), text: plain(e?.text, locale), abilities: [], feat: "", skills: [], tools: [], kit: [], kitGold: 0, altGold: e ? 0 : 50, extra: [], accent: e?.accent };
+  const kit = e?.grants?.find((g) => parseKit(g));
   for (const g of e?.grants ?? []) {
     if (g.type === "choice" && g.from.kind === "ability") f.abilities = [...g.from.abilities];
     else if (g.type === "grant" && g.entity.startsWith("feat:") && !f.feat) f.feat = g.entity;
     else if (g.type === "proficiency" && g.kind === "skill") f.skills.push(g.key);
     else if (g.type === "proficiency" && g.kind === "tool") f.tools.push(g.key);
-    else if (isEquipmentChoice(g) && g.type === "choice" && g.from.kind === "options") {
-      const [kit, alt] = g.from.options;
-      for (const it of kit?.grants ?? []) {
-        if (it.type !== "item") continue;
-        if (it.item === "item:gp") f.kitGold += it.qty ?? 1;
-        else f.kit.push({ item: it.item, qty: it.qty ?? 1, ...(it.equipped ? { equipped: true } : {}) });
-      }
-      const altGold = alt?.grants.find((x) => x.type === "item" && x.item === "item:gp");
-      if (altGold?.type === "item") f.altGold = altGold.qty ?? 0;
-    } else f.extra.push(g);
+    else if (g === kit) Object.assign(f, parseKit(g));
+    else f.extra.push(g);
   }
   return f;
 }
@@ -81,23 +120,7 @@ export function formToBackground(f: BackgroundForm): BackgroundEntity {
   if (f.feat) grants.push({ type: "grant", entity: f.feat });
   for (const key of f.skills) grants.push({ type: "proficiency", kind: "skill", key });
   for (const key of f.tools) grants.push({ type: "proficiency", kind: "tool", key });
-  if (f.kit.length || f.kitGold || f.altGold) {
-    const kitItems: Grant[] = [...f.kit.map((k): Grant => ({ type: "item", item: k.item, qty: k.qty, ...(k.equipped ? { equipped: true } : {}) })), ...(f.kitGold ? [{ type: "item", item: "item:gp", qty: f.kitGold } as Grant] : [])];
-    grants.push({
-      type: "choice",
-      id: "equipment",
-      name: { en: "Starting Equipment", zh: "起始装备" },
-      count: 1,
-      from: {
-        kind: "options",
-        options: [
-          { id: "a", name: { en: "Kit", zh: "装备包" }, grants: kitItems },
-          { id: "b", name: { en: `${f.altGold} GP`, zh: `${f.altGold} 金币` }, grants: [{ type: "item", item: "item:gp", qty: f.altGold }] },
-          { id: "custom", name: { en: "Custom", zh: "自定义" }, text: { en: "Assemble your own gear under Equipment & Inventory.", zh: "在「装备与背包」中自行添加。" }, grants: [] },
-        ],
-      },
-    });
-  }
+  if ((f.kit.length || f.kitGold || f.altGold) && !hasOtherKit(f)) grants.push(kitGrant(f));
   grants.push(...f.extra);
   return {
     id: f.id,

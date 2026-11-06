@@ -1,10 +1,12 @@
-import { applyOps, CharacterSchema, emptyBuild, Engine, EntitySchema, Glossary, localize, type BackgroundEntity, type Build, type RulePack, type SpeciesEntity } from "@forge/core";
+import { applyOps, CharacterSchema, emptyBuild, Engine, EntitySchema, Glossary, localize, type BackgroundEntity, type Build, type Grant, type RulePack, type SpeciesEntity } from "@forge/core";
 import { srd52 } from "@forge/pack-srd52";
 import { describe, expect, it } from "vitest";
-import { backgroundToForm, formToBackground, formToItem, formToSpecies, itemToForm, newLocalId, speciesToForm } from "./templates";
+import { backgroundToForm, formToBackground, formToItem, formToSpecies, hasOtherKit, itemToForm, newLocalId, speciesToForm } from "./templates";
 
 const base = new Engine([srd52]);
 const local = (entities: RulePack["entities"]): RulePack => ({ id: "local:homebrew", version: "1", system: srd52.system, name: "Local", entities });
+const acolyte = base.reg.getOf("background", "background:acolyte")!;
+const isKit = (g: Grant) => g.type === "choice" && g.id === "equipment";
 
 describe("homebrew templates", () => {
   it("background form round-trips every official background", () => {
@@ -14,6 +16,31 @@ describe("homebrew templates", () => {
       const kinds = (e: BackgroundEntity) => (e.grants ?? []).map((g) => (g.type === "choice" ? `choice:${g.id}` : g.type === "proficiency" ? `${g.kind}:${g.key}` : g.type === "grant" ? g.entity : g.type)).sort();
       expect(kinds(back)).toEqual(kinds(bg));
     }
+  });
+
+  it("keeps an equipment choice the kit fields can't model, and adds no second one", () => {
+    const odd: Grant = {
+      type: "choice",
+      id: "equipment",
+      name: { en: "Gear", zh: "装备" },
+      count: 1,
+      from: {
+        kind: "options",
+        options: [
+          { id: "a", name: { en: "Pilgrim", zh: "朝圣者" }, grants: [{ type: "item", item: "item:robe" }, { type: "tag", tag: "pilgrim" }] },
+          { id: "b", name: { en: "50 GP", zh: "50 金币" }, grants: [{ type: "item", item: "item:gp", qty: 50 }] },
+          { id: "c", name: { en: "Relic", zh: "圣物" }, grants: [{ type: "item", item: "item:holy-symbol" }] },
+        ],
+      },
+    };
+    const f = backgroundToForm({ ...acolyte, grants: [...acolyte.grants!.filter((g) => !isKit(g)), odd] }, "zh");
+    expect(hasOtherKit(f)).toBe(true);
+    expect(formToBackground({ ...f, kitGold: 5 }).grants!.filter(isKit)).toEqual([odd]);
+  });
+
+  it("a background without starting equipment doesn't gain any", () => {
+    const bare: BackgroundEntity = { ...acolyte, grants: acolyte.grants!.filter((g) => !isKit(g)) };
+    expect(formToBackground(backgroundToForm(bare, "zh")).grants).toEqual(bare.grants);
   });
 
   it("species form keeps mechanics it doesn't model", () => {

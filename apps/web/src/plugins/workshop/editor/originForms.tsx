@@ -9,7 +9,7 @@ import { Tabs } from "../../../ui/Tabs";
 import { Field, MultiPick, Select } from "./fields";
 import { ActionForm, MechanicsEditor } from "./MechanicsEditor";
 import { DAMAGE_TYPES, EntityTags, ExtraNote, KitEditor, NameFields, useForm, useSkillOptions } from "./shared";
-import { backgroundToForm, formToBackground, formToItem, formToSpecies, itemToForm, MASTERIES, RARITIES, speciesToForm, WEAPON_PROPS, type BackgroundForm, type ItemForm, type SpeciesForm } from "./templates";
+import { backgroundToForm, formToBackground, formToItem, formToSpecies, hasOtherKit, itemToForm, MASTERIES, RARITIES, speciesToForm, WEAPON_PROPS, type BackgroundForm, type ItemForm, type SpeciesForm } from "./templates";
 
 /* ---------------- background ---------------- */
 
@@ -36,17 +36,19 @@ export function BackgroundFormView({ e, locale, onChange }: { e: BackgroundEntit
       <Field label={t("profKind.tool")} hint={t("homebrew.usually", { n: 1 })}>
         <EntityTags ids={f.tools} type="item" filter={isTool} onChange={(tools) => set({ tools })} />
       </Field>
-      <Field label={t("homebrew.kit")} hint={t("homebrew.kitHint")}>
-        <KitEditor kit={f.kit} onChange={(kit) => set({ kit })} />
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <Field label={t("homebrew.kitGold")}>
-            <Input type="number" inputMode="numeric" min={0} value={f.kitGold} onChange={(ev) => set({ kitGold: Math.max(0, Number(ev.target.value) || 0) })} />
-          </Field>
-          <Field label={t("homebrew.altGold")}>
-            <Input type="number" inputMode="numeric" min={0} value={f.altGold} onChange={(ev) => set({ altGold: Math.max(0, Number(ev.target.value) || 0) })} />
-          </Field>
-        </div>
-      </Field>
+      {!hasOtherKit(f) && (
+        <Field label={t("homebrew.kit")} hint={t("homebrew.kitHint")}>
+          <KitEditor kit={f.kit} onChange={(kit) => set({ kit })} />
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <Field label={t("homebrew.kitGold")}>
+              <Input type="number" inputMode="numeric" min={0} value={f.kitGold} onChange={(ev) => set({ kitGold: Math.max(0, Number(ev.target.value) || 0) })} />
+            </Field>
+            <Field label={t("homebrew.altGold")}>
+              <Input type="number" inputMode="numeric" min={0} value={f.altGold} onChange={(ev) => set({ altGold: Math.max(0, Number(ev.target.value) || 0) })} />
+            </Field>
+          </div>
+        </Field>
+      )}
       <ExtraNote count={f.extra.length} />
     </div>
   );
