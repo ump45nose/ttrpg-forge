@@ -30,6 +30,22 @@ export function setL(prev: LocalizedText | undefined, locale: "en" | "zh", value
 export const keepL = (prev: LocalizedText | undefined, locale: "en" | "zh", value: string): LocalizedText | undefined =>
   prev !== undefined && plain(prev, locale) === value ? prev : setL(prev, locale, value);
 
+/** A number field's text: empty clears it (undefined), a number is rounded into min–max, anything else is ignored (null). */
+export function numInput(text: string, min: number, max: number): number | undefined | null {
+  const v = text.trim();
+  if (!v) return undefined;
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : null;
+}
+
+/** A standard array typed as "15, 14, 13…": empty clears it (undefined); anything but 6 whole scores from 1 to 30 is null. */
+export function parseStandardArray(text: string): number[] | undefined | null {
+  const parts = text.split(/[,，\s]+/).filter(Boolean);
+  if (!parts.length) return undefined;
+  const arr = parts.map(Number);
+  return arr.length === 6 && arr.every((n) => Number.isInteger(n) && n >= 1 && n <= 30) ? arr : null;
+}
+
 /** Each hyphen is followed by a letter so ids work inside formula refs (@class.local-h….level). */
 const fresh = () => `h${ulid().toLowerCase().slice(-9)}`;
 export const newLocalId = (type: string) => `${type}:local-${fresh()}`;

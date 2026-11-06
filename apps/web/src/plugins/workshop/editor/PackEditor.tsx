@@ -10,8 +10,10 @@ import { Sheet } from "../../../ui/Sheet";
 import { Tabs } from "../../../ui/Tabs";
 import { toast } from "../../../ui/Toast";
 import { checkUserPack } from "./check";
+import { useLocale } from "./fields";
 import { JsonEditor, useJsonGuard } from "./JsonEditor";
 import { useCheckToasts } from "./shared";
+import { L, numInput, parseStandardArray, plain, setL } from "./templates";
 import { confirmDialog } from "../../../ui/Confirm";
 
 /** Edit a user pack: common house-rule numbers as a form, anything else as JSON. */
@@ -22,19 +24,22 @@ export function PackEditor({ stored, onClose }: { stored: StoredPack | undefined
   const engine = useEngine();
   const sys = engine.reg.system;
   const checks = useCheckToasts();
+  const locale = useLocale();
   const [tab, setTab] = useState<"rules" | "json">("rules");
   const [draft, setDraft] = useState<RulePack | undefined>(stored?.pack);
   const guard = useJsonGuard();
+  // the standard array as typed can't be used: it is left as it was, and saving waits for a fix
+  const [arrayBad, setArrayBad] = useState(false);
   useEffect(() => {
     setDraft(stored?.pack);
     guard.reset();
+    setArrayBad(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stored]);
   if (!stored || !draft) return <Sheet open={false} onOpenChange={onClose}>{null}</Sheet>;
 
   const cfg = draft.systemConfig ?? {};
   const setCfg = (patch: SystemConfig) => (guard.setDraft(null), setDraft({ ...draft, systemConfig: mergeConfig(cfg, patch) }));
-  const num = (v: string) => (v.trim() === "" ? undefined : Number(v));
 
   return (
     <Sheet
@@ -59,7 +64,7 @@ export function PackEditor({ stored, onClose }: { stored: StoredPack | undefined
           variant="primary"
           size="lg"
           className="w-full"
-          disabled={guard.invalid}
+          disabled={guard.invalid || arrayBad}
           onClick={async () => {
             const r = parseRulePack(draft);
             if (!r.ok) return toast({ content: r.errors[0], tone: "bad" }, 6000);
@@ -75,31 +80,47 @@ export function PackEditor({ stored, onClose }: { stored: StoredPack | undefined
         </>
       }
     >
-      <Tabs className="mb-4" items={[{ id: "rules", label: t("homebrew.rulesTab") }, { id: "json", label: "JSON" }]} value={tab} onChange={setTab} />
+      <Tabs
+        className="mb-4"
+        items={[{ id: "rules", label: t("homebrew.rulesTab") }, { id: "json", label: "JSON" }]}
+        value={tab}
+        onChange={(v) => {
+          // the standard array input goes away, and comes back showing the value in effect
+          setArrayBad(false);
+          setTab(v);
+        }}
+      />
       {tab === "rules" ? (
         <div className="space-y-5">
           <div>
             <Label>{t("homebrew.packName")}</Label>
-            <Input value={typeof draft.name === "string" ? draft.name : draft.name.zh ?? draft.name.en} onChange={(e) => (guard.setDraft(null), setDraft({ ...draft, name: { en: e.target.value, zh: e.target.value } }))} />
+            <Input value={plain(draft.name, locale)} onChange={(e) => (guard.setDraft(null), setDraft({ ...draft, name: setL(draft.name, locale, e.target.value) ?? L("") }))} />
           </div>
           <p className="text-xs text-ink-3">{t("homebrew.rulesHint")}</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <NumField label={t("homebrew.maxLevel")} value={cfg.maxLevel} placeholder={sys.maxLevel} onChange={(v) => setCfg({ maxLevel: num(v) })} />
-            <NumField label={t("homebrew.abilityCap")} value={cfg.abilityCap} placeholder={sys.abilityCap} onChange={(v) => setCfg({ abilityCap: num(v) })} />
-            <NumField label={t("homebrew.pointBudget")} value={cfg.pointBuy?.budget} placeholder={DND5E_2024.pointBuy.budget} onChange={(v) => setCfg({ pointBuy: { budget: num(v) } })} />
-            <NumField label={t("homebrew.pointMin")} value={cfg.pointBuy?.min} placeholder={DND5E_2024.pointBuy.min} onChange={(v) => setCfg({ pointBuy: { min: num(v) } })} />
-            <NumField label={t("homebrew.pointMax")} value={cfg.pointBuy?.max} placeholder={DND5E_2024.pointBuy.max} onChange={(v) => setCfg({ pointBuy: { max: num(v) } })} />
+            <NumField label={t("homebrew.maxLevel")} value={cfg.maxLevel} placeholder={sys.maxLevel} min={1} max={30} onChange={(v) => setCfg({ maxLevel: v })} />
+            <NumField label={t("homebrew.abilityCap")} value={cfg.abilityCap} placeholder={sys.abilityCap} min={1} max={30} onChange={(v) => setCfg({ abilityCap: v })} />
+            <NumField label={t("homebrew.pointBudget")} value={cfg.pointBuy?.budget} placeholder={DND5E_2024.pointBuy.budget} min={0} max={99} onChange={(v) => setCfg({ pointBuy: { budget: v } })} />
+            <NumField label={t("homebrew.pointMin")} value={cfg.pointBuy?.min} placeholder={DND5E_2024.pointBuy.min} min={1} max={30} onChange={(v) => setCfg({ pointBuy: { min: v } })} />
+            <NumField label={t("homebrew.pointMax")} value={cfg.pointBuy?.max} placeholder={DND5E_2024.pointBuy.max} min={1} max={30} onChange={(v) => setCfg({ pointBuy: { max: v } })} />
           </div>
           <div>
             <Label>{t("homebrew.standardArray")}</Label>
             <Input
               placeholder={DND5E_2024.standardArray.join(", ")}
               defaultValue={cfg.standardArray?.join(", ") ?? ""}
+              aria-invalid={arrayBad || undefined}
               onBlur={(e) => {
-                const arr = e.target.value.split(/[,，\s]+/).filter(Boolean).map(Number);
-                setCfg({ standardArray: arr.length === 6 && arr.every(Number.isFinite) ? arr : undefined });
+                const arr = parseStandardArray(e.target.value);
+                setArrayBad(arr === null);
+                if (arr !== null && JSON.stringify(arr) !== JSON.stringify(cfg.standardArray)) setCfg({ standardArray: arr });
               }}
             />
+            {arrayBad && (
+              <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-xs text-bad">
+                <TriangleAlert size={13} className="shrink-0" /> {t("homebrew.standardArrayInvalid")}
+              </p>
+            )}
           </div>
           <div>
             <Label>{t("homebrew.hpLevelUp")}</Label>
@@ -115,17 +136,28 @@ export function PackEditor({ stored, onClose }: { stored: StoredPack | undefined
           </div>
         </div>
       ) : (
-        <JsonEditor value={draft} draft={guard.draft ?? undefined} onDraft={guard.setDraft} validate={parseRulePack} onValid={setDraft} rows={22} />
+        <JsonEditor value={draft} draft={guard.draft ?? undefined} onDraft={guard.setDraft} validate={parseRulePack} onValid={(p) => setDraft({ ...p, id: stored.pack.id })} rows={22} />
       )}
     </Sheet>
   );
 }
 
-function NumField({ label, value, placeholder, onChange }: { label: string; value: number | undefined; placeholder: number; onChange: (v: string) => void }) {
+function NumField({ label, value, placeholder, min, max, onChange }: { label: string; value: number | undefined; placeholder: number; min: number; max: number; onChange: (v: number | undefined) => void }) {
   return (
     <div>
       <Label>{label}</Label>
-      <Input type="number" inputMode="numeric" value={value ?? ""} placeholder={String(placeholder)} onChange={(e) => onChange(e.target.value)} />
+      <Input
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        value={value ?? ""}
+        placeholder={String(placeholder)}
+        onChange={(e) => {
+          const n = numInput(e.target.value, min, max);
+          if (n !== null) onChange(n);
+        }}
+      />
     </div>
   );
 }

@@ -284,7 +284,7 @@ export const en = {
     missing: "{{n}} patches have no target", orderHint: "Packs lower in the list win and override same-id content above. \"My Homebrew\" always loads last.",
     newHouse: "New house-rule pack", rulesTab: "Rule numbers", packName: "Pack name", rulesHint: "Leave blank to keep the default. Changes apply to every character using this pack.",
     maxLevel: "Level cap", abilityCap: "Ability cap", pointBudget: "Point-buy budget", pointMin: "Point-buy minimum", pointMax: "Point-buy maximum",
-    standardArray: "Standard array (6 numbers, comma separated)", hpLevelUp: "HP on level up", hpAverage: "Average", hpMax: "Maximum",
+    standardArray: "Standard array (6 numbers, comma separated)", standardArrayInvalid: "Enter 6 whole numbers from 1 to 30, or leave it empty for the default.", hpLevelUp: "HP on level up", hpAverage: "Average", hpMax: "Maximum",
     editTitle: "Edit {{type}}", newTitle: "Custom {{type}}",
     nameRequired: "Name is required", formTab: "Form", advancedTab: "Advanced · JSON", name: "Name", summary: "One-line summary", description: "Description", termHint: "Mark terms with {{ex}}",
     bgAbilities: "Ability scores", bgAbilitiesHint: "Pick 3: +2/+1 or +1 each", originFeat: "Origin feat", usually: "Usually {{n}}", kit: "Kit (option A)",

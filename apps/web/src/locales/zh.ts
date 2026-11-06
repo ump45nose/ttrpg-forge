@@ -292,7 +292,7 @@ export const zh: Messages = {
     missing: "{{n}} 条补丁找不到目标", orderHint: "越靠下的包优先级越高，会覆盖上面的同名内容。「我的自定义」始终最后加载。",
     newHouse: "新建村规包", rulesTab: "规则数值", packName: "包名称", rulesHint: "留空表示沿用默认规则。修改后立即影响所有使用该包的角色。",
     maxLevel: "等级上限", abilityCap: "属性上限", pointBudget: "购点预算", pointMin: "购点最低值", pointMax: "购点最高值",
-    standardArray: "标准数组（6 个数，逗号分隔）", hpLevelUp: "升级生命值", hpAverage: "取平均值", hpMax: "取最大值",
+    standardArray: "标准数组（6 个数，逗号分隔）", standardArrayInvalid: "请输入 6 个 1 到 30 之间的整数，或留空使用默认值。", hpLevelUp: "升级生命值", hpAverage: "取平均值", hpMax: "取最大值",
     editTitle: "编辑{{type}}", newTitle: "自定义{{type}}",
     nameRequired: "请填写名称", formTab: "表单", advancedTab: "高级 · JSON", name: "名称", summary: "一句话简介", description: "描述", termHint: "可用 {{ex}} 标记词条",
     bgAbilities: "属性提升", bgAbilitiesHint: "选 3 项：+2/+1 或各 +1", originFeat: "起源专长", usually: "通常 {{n}} 项", kit: "装备包（选项 A）",

@@ -1,7 +1,7 @@
-import { applyOps, CharacterSchema, emptyBuild, Engine, EntitySchema, Glossary, localize, type BackgroundEntity, type Build, type Grant, type RulePack, type SpeciesEntity } from "@forge/core";
+import { applyOps, CharacterSchema, emptyBuild, Engine, EntitySchema, Glossary, localize, parseRulePack, type BackgroundEntity, type Build, type Grant, type RulePack, type SpeciesEntity } from "@forge/core";
 import { srd52 } from "@forge/pack-srd52";
 import { describe, expect, it } from "vitest";
-import { backgroundToForm, formToBackground, formToItem, formToSpecies, hasOtherKit, itemToForm, keepL, L, newLocalId, setL, speciesToForm } from "./templates";
+import { backgroundToForm, formToBackground, formToItem, formToSpecies, hasOtherKit, itemToForm, keepL, L, newLocalId, numInput, parseStandardArray, setL, speciesToForm } from "./templates";
 
 const base = new Engine([srd52]);
 const local = (entities: RulePack["entities"]): RulePack => ({ id: "local:homebrew", version: "1", system: srd52.system, name: "Local", entities });
@@ -135,6 +135,23 @@ describe("bilingual text", () => {
   it("renaming an official item in Chinese keeps its English name", () => {
     const dagger = base.reg.getOf("item", "item:dagger")!;
     expect(formToItem({ ...itemToForm(dagger, "zh"), name: "精制匕首" }, dagger, "zh").name).toEqual({ en: "Dagger", zh: "精制匕首" });
+  });
+});
+
+describe("house-rule numbers", () => {
+  it("keeps typed numbers within what the pack format accepts", () => {
+    const pack = (maxLevel: number | undefined | null) => parseRulePack({ ...local([]), systemConfig: { maxLevel } }).ok;
+    expect(pack(99)).toBe(false);
+    expect(pack(numInput("99", 1, 30))).toBe(true);
+    expect([numInput("0", 1, 30), numInput("12.6", 1, 30), numInput(" ", 1, 30), numInput("-", 1, 30)]).toEqual([1, 13, undefined, null]);
+  });
+
+  it("leaves the standard array alone on a typo and clears it only when emptied", () => {
+    expect(parseStandardArray("15, 14，13 12 10 8")).toEqual([15, 14, 13, 12, 10, 8]);
+    expect(parseStandardArray("15, 14, 13, 12, 10")).toBeNull();
+    expect(parseStandardArray("15, 14, 13, 12, 10, 8x")).toBeNull();
+    expect(parseStandardArray("15, 14, 13, 12, 10, 0")).toBeNull();
+    expect(parseStandardArray(" ")).toBeUndefined();
   });
 });
 
