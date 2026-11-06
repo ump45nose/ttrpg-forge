@@ -1,9 +1,8 @@
-import type { Character, LocalizedText, PlayEvent, RollResult, RulePack, ResolvedAction, Sheet } from "@forge/core";
+import type { LocalizedText, RulePack } from "@forge/core";
 
 /**
- * Plugin contract. The app shell is a host: every feature beyond the core
- * engine (builder steps, combat widgets, dice renderers, themes, content packs,
- * future AI / room sync) registers through these contribution points.
+ * Plugin contract. The app shell is a host: rule packs, themes, art, sounds
+ * and UI in named slots register through these contribution points.
  *
  * UI components are typed as `C` so this package stays framework-agnostic;
  * the web app instantiates it with React's ComponentType.
@@ -40,51 +39,12 @@ export interface ThemeDef {
 
 export interface SlotContribution<C> {
   id: string;
-  /** Where it renders, e.g. "sheet.panel", "combat.widget", "builder.step". */
+  /** Where it renders, e.g. "app.page", "settings.section", "sheet.panel". */
   slot: string;
   order?: number;
   title?: LocalizedText;
   icon?: string;
   component: C;
-}
-
-export interface ActionFxContext {
-  character: Character;
-  sheet: Sheet;
-  action?: ResolvedAction;
-  /** Root element to draw overlays into. */
-  stage: HTMLElement;
-  reducedMotion: boolean;
-}
-
-/** Presentation for confirmed play events. Must never change game state. */
-export interface ActionFx {
-  id: string;
-  name: LocalizedText;
-  match(event: PlayEvent, ctx: ActionFxContext): boolean;
-  play(event: PlayEvent, ctx: ActionFxContext): void | Promise<void>;
-}
-
-export interface DiceRenderer<C> {
-  id: string;
-  name: LocalizedText;
-  /** Rendered as an overlay while a roll resolves. */
-  component: C;
-}
-
-export interface Importer {
-  id: string;
-  name: LocalizedText;
-  accept: string;
-  /** Returns characters and/or packs found in the file. */
-  import(file: File): Promise<{ characters?: Character[]; packs?: RulePack[]; warnings?: string[] }>;
-}
-
-export interface Exporter {
-  id: string;
-  name: LocalizedText;
-  export(character: Character, sheet: Sheet): Promise<Blob>;
-  filename(character: Character): string;
 }
 
 export interface ArtImage {
@@ -120,16 +80,11 @@ export interface SoundPack {
 
 export interface Contributions<C> {
   rulePacks?: RulePack[];
-  locales?: Record<string, Record<string, unknown>>;
   themes?: ThemeDef[];
   /** Later packs override earlier ones per id; missing ids fall back to generated emblems. */
   art?: ArtPack[];
   sounds?: SoundPack[];
   slots?: SlotContribution<C>[];
-  actionFx?: ActionFx[];
-  diceRenderers?: DiceRenderer<C>[];
-  importers?: Importer[];
-  exporters?: Exporter[];
 }
 
 export interface Plugin<C = unknown> {
@@ -142,10 +97,6 @@ export interface Plugin<C = unknown> {
 /* ───────────────────────── host events ───────────────────────── */
 
 export interface HostEvents {
-  /** A play event was committed to a character's log (after validation). */
-  "play:committed": { character: Character; event: PlayEvent; sheet: Sheet; action?: ResolvedAction };
-  "dice:rolled": { result: RollResult; label?: string };
-  "theme:changed": { id: string };
   "plugins:changed": undefined;
 }
 

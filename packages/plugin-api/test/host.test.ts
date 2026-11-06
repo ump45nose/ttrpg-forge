@@ -40,11 +40,11 @@ describe("PluginHost", () => {
     const host = new PluginHost<string>();
     const ok = vi.fn();
     vi.spyOn(console, "error").mockImplementation(() => {});
-    host.on("theme:changed", () => {
+    host.on("plugins:changed", () => {
       throw new Error("boom");
     });
-    host.on("theme:changed", ok);
-    host.emit("theme:changed", { id: "x" });
+    host.on("plugins:changed", ok);
+    host.emit("plugins:changed", undefined);
     expect(ok).toHaveBeenCalled();
   });
 });
