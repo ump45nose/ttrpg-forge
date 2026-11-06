@@ -99,7 +99,7 @@ const resMax = (sheet: Sheet | undefined, id: string) => sheet?.resources.find((
 
 function spendSlot(s: PlayState, level: number, sheet?: Sheet) {
   const idx = level - 1;
-  const max = sheet?.slots[idx] ?? Infinity;
+  const max = sheet ? (sheet.slots[idx] ?? 0) : Infinity;
   const used = s.slotsUsed[idx] ?? 0;
   if (used < max) {
     s.slotsUsed[idx] = used + 1;

@@ -7,8 +7,10 @@ import {
   Engine,
   hpCurrent,
   localize,
+  lowestAvailableSlot,
   makeEvent,
   movementLeft,
+  pactRemaining,
   resourceRemaining,
   restPreview,
   slotsRemaining,
@@ -19,7 +21,7 @@ import {
 } from "@forge/core";
 import { describe, expect, it } from "vitest";
 import { srd52 } from "../src";
-import { quickBuild } from "./autofill";
+import { autofill, quickBuild } from "./autofill";
 
 /** A whole simulated encounter, driven only through the events the combat panel emits. */
 const engine = new Engine([srd52]);
@@ -196,6 +198,44 @@ describe("simulated combat: wizard", () => {
     push({ type: "rest", kind: "long" });
     expect(now().state.effects.map((e) => e.effect)).toEqual(["condition:exhaustion"]);
     expect(now().sheet.speed.walk).toBe(speed - 5);
+  });
+});
+
+describe("simulated combat: warlock", () => {
+  it("Pact Magic slots are spent, run out, and come back on a short rest", () => {
+    const c = hero("class:warlock", "subclass:fiend-patron", 5);
+    const { push, now } = table(c);
+    let { sheet, state } = now();
+    expect(sheet.slots).toEqual([]);
+    expect(sheet.pact).toEqual({ count: 2, level: 3 });
+    const spell = sheet.actions.find((a) => a.spell?.level === 1 && a.costs.some((x) => "slot" in x))!;
+    expect(lowestAvailableSlot(state, sheet, 1)).toBe(3);
+    push(actionUseEvent(spell, { slotLevel: 3 }));
+    push({ type: "slot.spend", level: 3 });
+    ({ sheet, state } = now());
+    expect(pactRemaining(state, sheet)).toBe(0);
+    expect(state.slotsUsed).toEqual([]);
+    expect(lowestAvailableSlot(state, sheet, 1)).toBeUndefined();
+    expect(canUse(spell, state, sheet).ok).toBe(false);
+    push({ type: "slot.restore", level: 3 });
+    expect(pactRemaining(now().state, sheet)).toBe(1);
+    push({ type: "rest", kind: "short" });
+    expect(pactRemaining(now().state, sheet)).toBe(2);
+  });
+
+  it("a paladin 2 / warlock 5 spends pact slots above the paladin's slot levels", () => {
+    const b = quickBuild(engine, "class:paladin", undefined, 2);
+    const c = engine.newCharacter("Test");
+    c.build = autofill(engine, applyOps(b, Array.from({ length: 5 }, () => ({ op: "addLevel" as const, classId: "class:warlock" }))));
+    const { push, now } = table(c);
+    let { sheet, state } = now();
+    expect(sheet.slots).toEqual([2]);
+    expect(sheet.pact).toEqual({ count: 2, level: 3 });
+    push({ type: "slot.spend", level: 3 });
+    ({ sheet, state } = now());
+    expect(pactRemaining(state, sheet)).toBe(1);
+    expect(slotsRemaining(state, sheet)).toEqual([2]);
+    expect(state.slotsUsed).toEqual([]);
   });
 });
 
