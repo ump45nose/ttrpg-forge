@@ -43,12 +43,15 @@ export function EntityEditor({ req, onClose }: { req: CreateRequest | null; onCl
   const locale = useLocale();
   const engine = useEngine();
   const upsertIn = usePacks((s) => s.upsertIn);
+  const removeIn = usePacks((s) => s.removeIn);
   const writable = useWritablePacks();
   const [tab, setTab] = useState<"form" | "json">("form");
   // remount the form after JSON edits so it re-reads the entity
   const [formKey, setFormKey] = useState(0);
   const [entity, setEntity] = useState<Entity | null>(null);
   const [target, setTarget] = useState(LOCAL_PACK_ID);
+  // where the edited entity is stored: saving it into another pack moves it
+  const [storedIn, setStoredIn] = useState<string>();
   // the typed forms rebuild the entity from their own fields, so media lives beside them
   const [media, setMedia] = useState<Pick<Entity, "art" | "sound">>({});
   // invalid JSON must never "save" the last valid version and close: keep the text, refuse to save
@@ -75,7 +78,8 @@ export function EntityEditor({ req, onClose }: { req: CreateRequest | null; onCl
     setMedia({ art: e?.art, sound: e?.sound });
     setBaseline(e ? JSON.stringify({ ...e, art: e.art, sound: e.sound }) : "");
     touched.current = false;
-    const owner = req?.mode === "edit" && req.base ? engine.reg.packOf(req.base.id) : undefined;
+    const owner = req?.mode === "edit" && req.base ? (req.packId ?? engine.reg.packOf(req.base.id)) : undefined;
+    setStoredIn(owner);
     setTarget(owner && writable.some((p) => p.id === owner) ? owner : LOCAL_PACK_ID);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [req]);
@@ -102,6 +106,7 @@ export function EntityEditor({ req, onClose }: { req: CreateRequest | null; onCl
     const c = checkEntity(r.value, into && !engine.reg.packs.some((p) => p.id === into.id) ? [...engine.reg.packs, into.pack] : engine.reg.packs);
     if (checks.blocked(c)) return;
     await upsertIn(target, r.value);
+    if (storedIn && storedIn !== target && writable.some((p) => p.id === storedIn)) await removeIn(storedIn, r.value.id);
     checks.saved(l(r.value.name, { mono: true }), c);
     req.onSaved?.(r.value);
     onClose();

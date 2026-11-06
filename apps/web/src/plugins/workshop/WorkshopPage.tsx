@@ -203,7 +203,7 @@ function ContentRow({ r }: { r: Row }) {
           </span>
         }
       />
-      <button className="min-w-0 flex-1 text-left" onClick={() => openCreator({ type: r.e.type, mode: "edit", base: r.e })}>
+      <button className="min-w-0 flex-1 text-left" onClick={() => openCreator({ type: r.e.type, mode: "edit", base: r.e, packId: r.packId })}>
         <span className="flex items-center gap-1.5">
           <span className="truncate text-sm font-medium text-ink">{l(r.e.name, { mono: true })}</span>
           {overrides && <Chip tone="warn">{t("workshop.overrides")}</Chip>}
@@ -214,7 +214,7 @@ function ContentRow({ r }: { r: Row }) {
           {r.e.source && !overrides && ` · ${t("workshop.from", { name: l(engine.reg.get(r.e.source)?.name ?? r.e.source, { mono: true }) })}`} · {r.packName}
         </span>
       </button>
-      <Button variant="ghost" size="icon-sm" aria-label={t("common.edit")} onClick={() => openCreator({ type: r.e.type, mode: "edit", base: r.e })}>
+      <Button variant="ghost" size="icon-sm" aria-label={t("common.edit")} onClick={() => openCreator({ type: r.e.type, mode: "edit", base: r.e, packId: r.packId })}>
         <Pencil size={15} />
       </Button>
       <Button variant="ghost" size="icon-sm" aria-label={t("homebrew.clone")} onClick={() => openCreator({ type: r.e.type, mode: "clone", base: r.e })}>

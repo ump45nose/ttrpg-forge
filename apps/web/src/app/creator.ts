@@ -14,6 +14,8 @@ export interface CreateRequest {
   mode: CreateMode;
   /** Entity to edit / clone / override. */
   base?: Entity;
+  /** User pack `base` is stored in; without it, an edit goes to the pack whose copy is loaded. */
+  packId?: string;
   /** Fields merged into a brand-new entity (spell level and list, a subclass's parent class...). */
   preset?: Partial<Entity>;
   /** Called after a successful save with the stored entity. */
