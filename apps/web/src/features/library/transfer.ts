@@ -6,8 +6,6 @@ import { userEntitiesFor, usePacks } from "../../app/packs";
 import { confirmDialog } from "../../ui/Confirm";
 import { toast } from "../../ui/Toast";
 
-export { downloadJson };
-
 async function readJson(file: File): Promise<unknown> {
   return JSON.parse(await file.text());
 }

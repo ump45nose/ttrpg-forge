@@ -10,11 +10,13 @@ import { useL, useT } from "../../app/i18n";
 import type { StoredPack } from "../../app/db";
 import { BASE_PACKS, isBaseEntity, LOCAL_PACK_ID, orderedPacks, removePackUndoable, useEngine, usePacks } from "../../app/packs";
 import { useSettings } from "../../app/settings";
-import { downloadJson, importPackAsking } from "../../features/library/transfer";
+import { downloadJson } from "../../app/download";
+import { importPackAsking } from "../../features/library/transfer";
 import { Button } from "../../ui/Button";
 import { Chip } from "../../ui/Chip";
 import { cn } from "../../ui/cn";
 import { Input } from "../../ui/Field";
+import { JsonFileInput } from "../../ui/JsonFileInput";
 import { WORKSHOP_TYPES, type WorkshopType } from "./editor/factory";
 import { PackEditor } from "./editor/PackEditor";
 import { CueSounds } from "./CueSounds";
@@ -294,7 +296,7 @@ function PackList({ onEdit }: { onEdit: (p: string | StoredPack) => void }) {
               <div className="truncate text-xs text-ink-3">
                 {t("homebrew.entities", { n: p.pack.entities.length })}
                 {p.pack.patches?.length ? ` · ${t("homebrew.patches", { n: p.pack.patches.length })}` : ""}
-                {p.enabled ? "" : ` · ${t("workshop.disabled")}`}
+                {p.enabled || p.id === LOCAL_PACK_ID ? "" : ` · ${t("workshop.disabled")}`}
               </div>
             </div>
             <Button variant="ghost" size="icon-sm" onClick={() => onEdit(p.id)} aria-label={t("common.edit")}>
@@ -325,18 +327,7 @@ function PackList({ onEdit }: { onEdit: (p: string | StoredPack) => void }) {
           <FileJson size={16} /> {t("settings.importPack")}
         </Button>
       </div>
-      <input
-        ref={fileRef}
-        type="file"
-        accept="application/json,.json"
-        hidden
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (!f) return;
-          await importPackAsking(f, locale);
-        }}
-      />
+      <JsonFileInput ref={fileRef} onFile={(f) => importPackAsking(f, locale)} />
     </>
   );
 }
