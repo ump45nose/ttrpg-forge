@@ -69,6 +69,18 @@ test("the workshop asks before throwing away unsaved edits", async ({ page }) =>
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("a plugin switched off in settings stays off after a reload, and its page says so", async ({ page }) => {
+  await page.goto("/settings");
+  const workshop = page.getByRole("switch", { name: "启用「创造工坊」" });
+  await expect(workshop).toBeChecked();
+  await workshop.click();
+  await expect(workshop).not.toBeChecked();
+  await page.reload();
+  await expect(workshop).not.toBeChecked();
+  await page.goto("/p/workshop");
+  await expect(page.getByText(/插件未启用/)).toBeVisible();
+});
+
 test("a new house pack only exists once it is saved", async ({ page }) => {
   await page.goto("/p/workshop");
   const houses = page.getByText("村规", { exact: true });
