@@ -1,6 +1,6 @@
 import { DND5E_2024, parseRulePack, type RulePack, type SystemConfig } from "@forge/core";
 import { TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useL, useT } from "../../../app/i18n";
 import type { StoredPack } from "../../../app/db";
 import { useEngine, usePacks } from "../../../app/packs";
@@ -17,6 +17,21 @@ import { L, numInput, parseStandardArray, plain, setL } from "./templates";
 import { confirmDialog } from "../../../ui/Confirm";
 
 /** Edit a user pack: common house-rule numbers as a form, anything else as JSON. */
+/** `mine` (edited from `base`) on top of `theirs`: whatever `mine` left alone comes from `theirs`. */
+function rebase(base: RulePack, mine: RulePack, theirs: RulePack): RulePack {
+  const inBase = new Map(base.entities.map((e) => [e.id, e]));
+  const inMine = new Map(mine.entities.map((e) => [e.id, e]));
+  const inTheirs = new Set(theirs.entities.map((e) => e.id));
+  const kept = theirs.entities.flatMap((e) => {
+    const own = inMine.get(e.id);
+    if (!own) return inBase.has(e.id) ? [] : [e];
+    return [own === inBase.get(e.id) ? e : own];
+  });
+  const added = mine.entities.filter((e) => !inTheirs.has(e.id) && e !== inBase.get(e.id));
+  const edited = Object.fromEntries(Object.entries(mine).filter(([k, v]) => v !== base[k as keyof RulePack]));
+  return { ...theirs, ...edited, entities: [...kept, ...added] };
+}
+
 export function PackEditor({ stored, onClose }: { stored: StoredPack | undefined; onClose: () => void }) {
   const t = useT();
   const l = useL();
@@ -30,7 +45,12 @@ export function PackEditor({ stored, onClose }: { stored: StoredPack | undefined
   const guard = useJsonGuard();
   // the standard array as typed can't be used: it is left as it was, and saving waits for a fix
   const [arrayBad, setArrayBad] = useState(false);
+  const base = useRef(stored);
   useEffect(() => {
+    const was = base.current;
+    base.current = stored;
+    // saved from another window while this one has unsaved edits: keep them, and take in the rest
+    if (was && stored && was.id === stored.id && draft && (draft !== was.pack || guard.draft !== null)) return setDraft(rebase(was.pack, draft, stored.pack));
     setDraft(stored?.pack);
     guard.reset();
     setArrayBad(false);

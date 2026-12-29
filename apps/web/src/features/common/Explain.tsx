@@ -1,6 +1,7 @@
 import type { Sheet } from "@forge/core";
 import { Popover } from "radix-ui";
 import type { ReactNode } from "react";
+import { BackCloses } from "../../app/back";
 import { useL, useT } from "../../app/i18n";
 import { signed } from "../../ui/AnimatedNumber";
 import { cn } from "../../ui/cn";
@@ -16,6 +17,7 @@ export function Explain({ sheet, stat, children, title }: { sheet: Sheet; stat: 
       <Popover.Trigger asChild>{children}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Content sideOffset={6} collisionPadding={12} className="z-50 w-72 rounded-2xl border border-line-strong bg-surface-2 p-3 shadow-float outline-none">
+          <BackCloses />
           <div className="mb-2 flex items-baseline justify-between gap-2">
             <div className="text-xs font-semibold tracking-wide text-ink-3 uppercase">{title ?? t("builder.why")}</div>
             <div className="tnum font-display text-xl text-ink">{total}</div>

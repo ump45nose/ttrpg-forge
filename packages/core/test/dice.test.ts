@@ -10,6 +10,8 @@ describe("dice", () => {
       { kind: "dice", sign: 1, count: 2, sides: 6 },
       { kind: "const", sign: 1, value: 3 },
     ]);
+    expect(parseDice("２ｄ６＋３")).toEqual(parseDice("2d6+3"));
+    expect(parseDice("1d20－1")).toEqual(parseDice("1d20-1"));
     expect(parseDice("4d6dl1")[0]).toMatchObject({ count: 4, sides: 6, keep: { mode: "dl", n: 1 } });
     expect(parseDice("d%")[0]).toMatchObject({ count: 1, sides: 100 });
     expect(() => parseDice("2x6")).toThrow(DiceError);

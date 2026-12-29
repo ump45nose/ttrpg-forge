@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { DropdownMenu } from "radix-ui";
 import { useMemo, useRef, useState } from "react";
 import { useCharacters } from "../../app/characters";
+import { BackCloses } from "../../app/back";
 import { useL, useT } from "../../app/i18n";
 import { useEngine, usePacks } from "../../app/packs";
 import { useSettings } from "../../app/settings";
@@ -258,6 +259,7 @@ function CharacterCard({ c, index }: { c: Character; index: number }) {
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-40 rounded-xl border border-line-strong bg-surface-2 p-1 shadow-float" onClick={(e) => e.stopPropagation()}>
+              <BackCloses />
               <DropdownMenu.Item className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink outline-none data-[highlighted]:bg-surface-3" onSelect={() => navigate({ to: "/c/$id/build", params: { id: c.id } })}>
                 {t("library.continue")}
               </DropdownMenu.Item>

@@ -1,4 +1,4 @@
-import { pruneChoices, type Build, type BuildOp, type Character, type CharacterMeta, type Engine, type Issue, type Preview, type Sheet } from "@forge/core";
+import { completeBuild, pruneChoices, type Build, type BuildOp, type Character, type CharacterMeta, type Engine, type Issue, type Preview, type Sheet } from "@forge/core";
 import { createContext, useCallback, useContext, useDeferredValue, useMemo, useRef, useState, type ReactNode } from "react";
 import { useCharacters } from "../../app/characters";
 import i18n from "i18next";
@@ -18,6 +18,8 @@ export interface BuilderState {
   sheet: Sheet;
   issues: Issue[];
   apply(ops: BuildOp[]): void;
+  /** Picks something suitable for everything still open, as one undoable step. */
+  complete(): void;
   setMeta(patch: Partial<CharacterMeta> & { name?: string }): void;
   /** Candidate under consideration (hovered on desktop, focused on touch). */
   focus: BuildOp[] | null;
@@ -65,7 +67,7 @@ export function BuilderProvider({ character, children }: { character: Character;
       }
       if (next === cur) return;
       // switching class (or origin) drops the picks that belonged to the old one: say so, and offer them back
-      if (lost) toast({ content: i18n.t("builder.pruned", { n: lost }), action: { label: i18n.t("common.undo"), run: () => undoRef.current() } }, 6000);
+      if (lost) toast({ content: i18n.t("builder.pruned", { n: lost }), action: { label: i18n.t("common.undo"), run: () => undoToRef.current(cur) } }, 6000);
       past.current = [...past.current.slice(-HISTORY + 1), cur];
       future.current = [];
       setFocusState(null);
@@ -74,16 +76,35 @@ export function BuilderProvider({ character, children }: { character: Character;
     [engine, currentBuild, commit],
   );
 
-  const undo = useCallback(() => {
-    const prev = past.current.at(-1);
-    if (!prev) return;
-    past.current = past.current.slice(0, -1);
-    future.current = [currentBuild(), ...future.current];
-    commit(prev);
-  }, [currentBuild, commit]);
+  const complete = useCallback(() => {
+    const cur = currentBuild();
+    const next = completeBuild(engine, cur);
+    if (next === cur) return;
+    past.current = [...past.current.slice(-HISTORY + 1), cur];
+    future.current = [];
+    setFocusState(null);
+    commit(next);
+    // a choice with nothing left to pick from stays open
+    const left = engine.evaluate(next).sheet.pendingCount;
+    toast({ content: left ? i18n.t("builder.completedSome", { n: left }) : i18n.t("builder.completed"), tone: left ? "neutral" : "good", action: { label: i18n.t("common.undo"), run: () => undoToRef.current(cur) } }, 6000);
+  }, [engine, currentBuild, commit]);
 
-  const undoRef = useRef(undo);
-  undoRef.current = undo;
+  /** Back to `target`, together with whatever was done after it (all of it can be redone). */
+  const undoTo = useCallback(
+    (target: Build | undefined) => {
+      const i = target ? past.current.lastIndexOf(target) : -1;
+      if (i < 0) return;
+      future.current = [...past.current.slice(i + 1), currentBuild(), ...future.current];
+      past.current = past.current.slice(0, i);
+      commit(target!);
+    },
+    [currentBuild, commit],
+  );
+  const undo = useCallback(() => undoTo(past.current.at(-1)), [undoTo]);
+
+  // toasts outlive the render they were made in
+  const undoToRef = useRef(undoTo);
+  undoToRef.current = undoTo;
 
   const redo = useCallback(() => {
     const next = future.current[0];
@@ -119,6 +140,7 @@ export function BuilderProvider({ character, children }: { character: Character;
     sheet,
     issues,
     apply,
+    complete,
     setMeta,
     focus,
     setFocus,

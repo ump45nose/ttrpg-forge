@@ -2,6 +2,7 @@ import { effectiveEvents, movementLeft, type PlayEvent } from "@forge/core";
 import { ChevronDown, Footprints, Swords, TimerReset } from "lucide-react";
 import { motion } from "motion/react";
 import { Popover } from "radix-ui";
+import { BackCloses } from "../../app/back";
 import { useT } from "../../app/i18n";
 import { Button } from "../../ui/Button";
 import { cn } from "../../ui/cn";
@@ -44,6 +45,7 @@ export function CombatBar() {
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content sideOffset={6} align="start" collisionPadding={12} className="z-50 w-60 rounded-2xl border border-line-strong bg-surface-2 p-3 shadow-float outline-none">
+            <BackCloses />
             <div className="mb-2 text-sm text-ink">{t("sheet.combat.round", { n: state.round })}</div>
             <div className="mb-3 text-xs leading-relaxed text-ink-3">
               <TurnRules />
@@ -108,6 +110,7 @@ function Movement() {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content sideOffset={6} collisionPadding={12} className="z-50 w-64 rounded-2xl border border-line-strong bg-surface-2 p-3 shadow-float outline-none">
+          <BackCloses />
           <div className="mb-2 flex items-baseline justify-between">
             <Term id={SLOT_RULE.movement} className="text-xs font-semibold tracking-wide uppercase">
               {t("sheet.economy.movement")}

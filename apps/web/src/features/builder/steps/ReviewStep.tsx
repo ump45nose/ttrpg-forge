@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, CircleAlert, CircleCheck, Sparkles, TriangleAlert } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck, Sparkles, TriangleAlert, WandSparkles } from "lucide-react";
 import { motion } from "motion/react";
 import { useT } from "../../../app/i18n";
 import { Button } from "../../../ui/Button";
@@ -12,7 +12,7 @@ export function ReviewStep({ goto }: { goto: (s: StepId, anchor?: string) => voi
   const t = useT();
   const n = useNames();
   const navigate = useNavigate();
-  const { character, sheet, build, issues } = useBuilder();
+  const { character, sheet, build, issues, complete } = useBuilder();
   const pending = pendingByStep(sheet, build);
   const errors = issues.filter((i) => i.severity === "error");
   const warnings = issues.filter((i) => i.severity !== "error");
@@ -32,6 +32,14 @@ export function ReviewStep({ goto }: { goto: (s: StepId, anchor?: string) => voi
           {ready ? <CircleCheck className="text-good" /> : <CircleAlert className="text-warn" />}
           <div className="flex-1 font-medium">{ready ? t("builder.review.ready") : t("builder.review.issues")}</div>
         </motion.div>
+        {(todo.length > 0 || toPrepare.length > 0) && sheet.classes.length > 0 && (
+          <div className="card p-3">
+            <Button variant="outline" className="w-full" onClick={complete}>
+              <WandSparkles size={16} /> {t("builder.complete")}
+            </Button>
+            <p className="mt-2 text-center text-xs text-ink-3">{t("builder.completeHint")}</p>
+          </div>
+        )}
         {todo.map((s) => (
           <button key={s} onClick={() => goto(s, s === "choices" && firstOpen(s) ? choiceAnchor(firstOpen(s)!.path) : undefined)} className="card flex w-full items-center gap-3 p-3 text-left hover:border-line-strong">
             <TriangleAlert size={16} className="text-warn" />

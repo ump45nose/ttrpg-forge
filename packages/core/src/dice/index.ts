@@ -51,7 +51,8 @@ export class DiceError extends Error {
 }
 
 export function parseDice(expr: string): Term[] {
-  const src = expr.replace(/\s+/g, "").toLowerCase();
+  // Chinese input methods type full-width digits and signs: "２ｄ６＋３"
+  const src = expr.normalize("NFKC").replace(/\s+/g, "").replace(/[−–—]/g, "-").toLowerCase();
   if (!src) throw new DiceError("Empty dice expression");
   const terms: Term[] = [];
   const re = /([+-]?)(?:(\d*)d(\d+|%)(?:(kh|kl|dh|dl)(\d*))?|(\d+))/y;

@@ -1,4 +1,4 @@
-import { ABILITIES, abilityMod, pointBuyCost, roll, type Ability, type AbilityScores, type Build } from "@forge/core";
+import { ABILITIES, abilityMod, arrangeAbilities, pointBuyCost, roll, type Ability, type AbilityScores, type Build } from "@forge/core";
 import { Dices, Minus, Plus, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
@@ -33,7 +33,7 @@ export function AbilitiesStep() {
 
   const switchMethod = (m: Method) => {
     if (m === method) return;
-    if (m === "standard") setScores(arrange(sys.standardArray, primary), m);
+    if (m === "standard") setScores(arrangeAbilities(sys.standardArray, cls?.primaryAbility), m);
     else if (m === "pointbuy") setScores(Object.fromEntries(ABILITIES.map((a) => [a, sys.pointBuy.min])) as AbilityScores, m);
     else if (m === "roll") rollAll();
     else setScores({}, m);
@@ -42,7 +42,7 @@ export function AbilitiesStep() {
   function rollAll() {
     haptic([8, 30, 8]);
     const values = ABILITIES.map(() => roll("4d6kh3").total);
-    setScores(arrange(values, primary), "roll");
+    setScores(arrangeAbilities(values, cls?.primaryAbility), "roll");
   }
 
   const onPick = (a: Ability) => {
@@ -82,7 +82,7 @@ export function AbilitiesStep() {
           </Button>
         )}
         {swappable && primary.size > 0 && (
-          <Button variant="ghost" size="sm" onClick={() => setScores(arrange(ABILITIES.map((a) => base[a]), primary))}>
+          <Button variant="ghost" size="sm" onClick={() => setScores(arrangeAbilities(ABILITIES.map((a) => base[a]), cls?.primaryAbility))}>
             <Sparkles size={15} /> {t("builder.recommended")}
           </Button>
         )}
@@ -148,13 +148,4 @@ export function AbilitiesStep() {
       ))}
     </div>
   );
-}
-
-/** Put the highest values on the class's primary abilities, then Con, then the rest. */
-function arrange(values: number[], primary: Set<Ability>): AbilityScores {
-  const sorted = [...values].sort((a, b) => b - a);
-  const order: Ability[] = [...ABILITIES.filter((a) => primary.has(a)), ...(primary.has("con") ? [] : (["con"] as Ability[])), ...ABILITIES.filter((a) => !primary.has(a) && a !== "con")];
-  const out = {} as AbilityScores;
-  order.forEach((a, i) => (out[a] = sorted[i] ?? 10));
-  return out;
 }

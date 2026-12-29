@@ -1,4 +1,4 @@
-import { hitDieAverage, type ClassEntity, type Entity } from "@forge/core";
+import { hitDieAverage, pickClassOps, type ClassEntity, type Entity } from "@forge/core";
 import { Dices, Minus, Plus } from "lucide-react";
 import { useT } from "../../../app/i18n";
 import { useSettings } from "../../../app/settings";
@@ -15,12 +15,12 @@ import { Tabs } from "../../../ui/Tabs";
 import { cn } from "../../../ui/cn";
 
 export function ClassStep() {
-  const { build } = useBuilder();
+  const { build, engine } = useBuilder();
   return (
     <EntityPicker
       type="class"
       current={build.levels[0]?.classId}
-      opsFor={(id) => [{ op: "setClass", id }]}
+      opsFor={(id) => pickClassOps(engine.reg, build, id)}
       lead={(e, cur) =>
         cur &&
         e.type === "class" && (

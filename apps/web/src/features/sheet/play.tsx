@@ -2,6 +2,7 @@ import {
   adjustDamage,
   concentrationDC,
   redoTarget,
+  revertedIds,
   undoTarget,
   type Build,
   type Character,
@@ -44,7 +45,10 @@ export function PlayProvider({ character, children }: { character: Character; ch
   const engine = useEngine();
   const pushEvent = useCharacters((s) => s.push);
   const { sheet, state, build } = useMemo(() => engine.play(character), [engine, character]);
-  const [conCheck, setConCheck] = useState<number | null>(null);
+  const [check, setCheck] = useState<{ dc: number; event?: string } | null>(null);
+  // undoing the damage takes its Concentration check with it
+  const conCheck = check && !(check.event && revertedIds(character.play).has(check.event)) ? check.dc : null;
+  const setConCheck = useCallback((dc: number | null) => setCheck(dc === null ? null : { dc }), []);
   const id = character.id;
 
   const push = useCallback((e: NewEvent) => pushEvent(id, e), [id, pushEvent]);
@@ -61,9 +65,9 @@ export function PlayProvider({ character, children }: { character: Character; ch
       push,
       damage(amount, type) {
         const adj = adjustDamage(sheet, amount, type);
-        push({ type: "hp.damage", amount: adj.amount, ...(type ? { damageType: type } : {}) });
+        const hit = push({ type: "hp.damage", amount: adj.amount, ...(type ? { damageType: type } : {}) });
         const dropsToZero = state.damage + Math.max(0, adj.amount - state.temp) >= sheet.hpMax;
-        if (state.concentration && adj.amount > 0 && !dropsToZero) setConCheck(concentrationDC(adj.amount));
+        if (state.concentration && adj.amount > 0 && !dropsToZero) setCheck({ dc: concentrationDC(adj.amount), event: hit?.id });
         return { applied: adj.amount, rule: adj.rule };
       },
       undo: () => undoId && push({ type: "revert", target: undoId }),
@@ -75,7 +79,7 @@ export function PlayProvider({ character, children }: { character: Character; ch
       conCheck,
       setConCheck,
     }),
-    [character, engine, sheet, state, build, push, undoId, redoId, conCheck, id],
+    [character, engine, sheet, state, build, push, undoId, redoId, conCheck, setConCheck, id],
   );
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

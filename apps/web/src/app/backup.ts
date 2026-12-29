@@ -6,6 +6,7 @@ import { db, type StoredPack, type StoredSound } from "./db";
 import { downloadJson } from "./download";
 import { loadCueSounds } from "./sound";
 import { pendingPackWrites, usePacks } from "./packs";
+import { announce } from "./sync";
 import { keepLocalKey, portableSettings, useSettings, type Settings } from "./settings";
 
 /** Everything that lives only on this device: characters, user packs and settings. */
@@ -33,7 +34,8 @@ export async function downloadBackup() {
     settings,
     sounds: await db.sounds.toArray(),
   };
-  downloadJson(b, `forge-backup-${new Date().toISOString().slice(0, 10)}.json`);
+  // only a file that was really written counts as a backup
+  if (!(await downloadJson(b, `forge-backup-${new Date().toISOString().slice(0, 10)}.json`))) return;
   useSettings.getState().set({ lastBackup: b.at, backupSnoozed: undefined });
 }
 
@@ -113,6 +115,7 @@ export async function restoreBackup(b: Backup, mode: "merge" | "replace") {
   } finally {
     // a merge isn't one transaction: when it fails partway, what did land must show
     await Promise.all([chars.load(), packs.load(), loadCueSounds()]);
+    announce({ kind: "all" });
   }
   const dropped = characters.reduce((n, c) => n + (droppedEvents.get(c) ?? 0), 0);
   if (dropped) toast({ content: i18n.t("backup.logDropped", { count: dropped }), tone: "bad" }, 8000);

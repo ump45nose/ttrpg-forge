@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import type { ReactNode } from "react";
 import { Drawer } from "vaul";
 import { X } from "lucide-react";
+import { useBackCloses } from "../app/back";
 import { cn } from "./cn";
 import { useIsTablet } from "./hooks";
 
@@ -21,6 +22,7 @@ interface SheetProps {
 /** Bottom sheet on phones (drag to dismiss), centred dialog on larger screens. */
 export function Sheet({ open, onOpenChange, title, description, children, footer, className, width = "md" }: SheetProps) {
   const wide = useIsTablet();
+  useBackCloses(open, () => onOpenChange(false));
   if (!wide) {
     return (
       <Drawer.Root open={open} onOpenChange={onOpenChange}>

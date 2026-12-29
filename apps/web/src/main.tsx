@@ -1,6 +1,7 @@
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { closeTopPanel } from "./app/back";
 import { useCharacters } from "./app/characters";
 import { host } from "./app/host";
 import { i18n } from "./app/i18n";
@@ -27,6 +28,18 @@ host.on("plugins:changed", syncTheme);
 window.addEventListener("vite:preloadError", (e) => {
   if (reloadForStaleChunk()) e.preventDefault();
 });
+
+/**
+ * The APK's Back button asks here first (MainActivity.java): close a panel, else go back a page.
+ * False on the library, where Back leaves the app.
+ */
+(window as { forgeBack?: () => boolean }).forgeBack = () => {
+  if (closeTopPanel()) return true;
+  if (router.state.location.pathname === "/") return false;
+  if (window.history.length > 1) window.history.back();
+  else void router.navigate({ to: "/" });
+  return true;
+};
 
 const root = createRoot(document.getElementById("root")!);
 

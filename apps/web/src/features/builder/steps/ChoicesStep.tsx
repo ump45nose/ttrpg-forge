@@ -1,5 +1,5 @@
-import type { ChoiceView, SpellcastingView, SpellEntity } from "@forge/core";
-import { Check, Lock } from "lucide-react";
+import { preparable, type ChoiceView, type SpellcastingView, type SpellEntity } from "@forge/core";
+import { Check, Lock, WandSparkles } from "lucide-react";
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { useT } from "../../../app/i18n";
@@ -62,16 +62,7 @@ export function PreparedPanel({ sc }: { sc: SpellcastingView }) {
   const { sheet, build, apply, engine } = useBuilder();
   const prepared = build.prepared[sc.classId] ?? [];
   const always = new Set(sheet.spells.filter((s) => s.classId === sc.classId && s.alwaysPrepared).map((s) => s.spellId));
-  const pool = useMemo(() => {
-    const ids =
-      sc.mode === "prepared"
-        ? engine.reg
-            .all("spell")
-            .filter((s) => s.level > 0 && s.level <= sc.maxSpellLevel && s.tags?.includes(sc.list))
-            .map((s) => s.id)
-        : sheet.spells.filter((s) => s.classId === sc.classId && s.level > 0 && s.known && !s.path.includes("/prepared=")).map((s) => s.spellId);
-    return [...new Set(ids)].map((id) => engine.reg.getOf("spell", id)).filter((s): s is SpellEntity => !!s).sort((a, b) => a.level - b.level || n.l(a.name).localeCompare(n.l(b.name)));
-  }, [engine, sc, sheet.spells, n]);
+  const pool = useMemo(() => preparable(engine.reg, sheet, sc).sort((a, b) => a.level - b.level || n.l(a.name).localeCompare(n.l(b.name))), [engine, sc, sheet, n]);
   const levels = [...new Set(pool.map((s) => s.level))];
   const [lv, setLv] = useState<string>("all");
   const count = prepared.filter((id) => !always.has(id)).length;
@@ -145,27 +136,32 @@ export function PreparedPanel({ sc }: { sc: SpellcastingView }) {
 function OpenList() {
   const t = useT();
   const n = useNames();
-  const { sheet, build } = useBuilder();
+  const { sheet, build, complete } = useBuilder();
   const open = sheet.choices.filter((c) => c.remaining > 0 && stepOfChoice(c.path, c.choice.from.kind) === "choices");
   const prep = unprepared(sheet, build);
   if (!open.length && !prep.length) return null;
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   return (
     <nav aria-label={t("builder.openList")} className="glass sticky top-[var(--builder-head,0px)] z-20 -mx-4 border-b border-line px-4 py-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:rounded-xl lg:border">
-      <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
-        <span className="shrink-0 text-[11px] font-semibold tracking-wider text-ink-3 uppercase">{t("builder.openList")}</span>
-        {open.map((c) => (
-          <button key={c.path} type="button" onClick={() => jump(choiceAnchor(c.path))} className="flex h-7 shrink-0 items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-2.5 text-xs text-ink hover:border-warn">
-            {n.l(c.choice.name)}
-            <span className="tnum text-warn">{c.selected.length}/{c.count}</span>
-          </button>
-        ))}
-        {prep.map((p) => (
-          <button key={p.classId} type="button" onClick={() => jump(preparedAnchor(p.classId))} className="flex h-7 shrink-0 items-center gap-1 rounded-full border border-magic/40 bg-magic/10 px-2.5 text-xs text-ink hover:border-magic">
-            {t("builder.spellsPrepared")}
-            <span className="tnum text-magic">{p.count}/{p.max}</span>
-          </button>
-        ))}
+      <div className="flex items-center gap-2">
+        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+          <span className="shrink-0 text-[11px] font-semibold tracking-wider text-ink-3 uppercase">{t("builder.openList")}</span>
+          {open.map((c) => (
+            <button key={c.path} type="button" onClick={() => jump(choiceAnchor(c.path))} className="flex h-7 shrink-0 items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-2.5 text-xs text-ink hover:border-warn">
+              {n.l(c.choice.name)}
+              <span className="tnum text-warn">{c.selected.length}/{c.count}</span>
+            </button>
+          ))}
+          {prep.map((p) => (
+            <button key={p.classId} type="button" onClick={() => jump(preparedAnchor(p.classId))} className="flex h-7 shrink-0 items-center gap-1 rounded-full border border-magic/40 bg-magic/10 px-2.5 text-xs text-ink hover:border-magic">
+              {t("builder.spellsPrepared")}
+              <span className="tnum text-magic">{p.count}/{p.max}</span>
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={complete} aria-label={t("builder.complete")} title={t("builder.complete")} className="flex h-7 shrink-0 items-center gap-1 rounded-full border border-accent/50 px-2.5 text-xs text-accent hover:bg-accent/10">
+          <WandSparkles size={12} /> {t("builder.completeShort")}
+        </button>
       </div>
     </nav>
   );

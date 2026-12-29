@@ -7,6 +7,7 @@ import { db, type StoredPack } from "./db";
 import i18n from "i18next";
 import { host, useHostRevision } from "./host";
 import { persist } from "./persist";
+import { announce, onOtherWindow } from "./sync";
 
 /** The always-present pack that holds custom backgrounds, species, items... made in the app. */
 export const LOCAL_PACK_ID = "local:homebrew";
@@ -31,7 +32,7 @@ export function orderedPacks(packs: StoredPack[]): StoredPack[] {
 let writes: Promise<void> = Promise.resolve();
 /** Changes are applied in memory at once; their writes run one at a time, in call order. */
 function write(fn: () => Promise<unknown>): Promise<void> {
-  return (writes = persist(writes.then(fn)));
+  return (writes = persist(writes.then(fn).then(() => announce({ kind: "packs" }))));
 }
 
 /** Resolves once every pack write queued so far has landed (a failed one has already been reported). */
@@ -98,6 +99,10 @@ export const usePacks = create<PackStore>()((set, get) => ({
     await get().save({ ...cur, pack: { ...cur.pack, entities: cur.pack.entities.filter((x) => x.id !== id) } });
   },
 }));
+
+onOtherWindow((c) => {
+  if (c.kind !== "character") void usePacks.getState().load();
+});
 
 /** Delete a pack at once, with a few seconds to take it back (nothing else is lost: it's put back whole). */
 export async function removePackUndoable(p: StoredPack, name: string) {

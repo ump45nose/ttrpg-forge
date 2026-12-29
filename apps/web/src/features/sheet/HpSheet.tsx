@@ -17,7 +17,7 @@ const QUICK = [1, 5, 10];
 type Mode = "damage" | "heal" | "temp";
 
 /** Damage / heal / temp HP pad, plus death saves at 0 HP. */
-export function HpSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function HpSheet({ open, onOpenChange, title }: { open: boolean; onOpenChange: (o: boolean) => void; title?: string }) {
   const t = useT();
   const n = useNames();
   const { sheet, state, push, damage, roll } = usePlay();
@@ -67,7 +67,7 @@ export function HpSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title={t("sheet.hpDialog.title")}
+      title={title ?? t("sheet.hpDialog.title")}
       width="sm"
       footer={
         <Button variant={mode === "damage" ? "danger" : "primary"} size="lg" className="w-full" disabled={!amount} onClick={apply}>
@@ -91,7 +91,7 @@ export function HpSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (
             inputMode="numeric"
             placeholder="0"
             value={value}
-            onChange={(e) => setValue(e.target.value.replace(/\D/g, "").slice(0, 4))}
+            onChange={(e) => setValue(e.target.value.normalize("NFKC").replace(/\D/g, "").slice(0, 4))}
             onKeyDown={(e) => e.key === "Enter" && apply()}
             className="tnum h-14 flex-1 text-center font-display text-3xl"
             aria-label={t("sheet.hpDialog.amount")}

@@ -5,6 +5,7 @@ import { Popover } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 import { reducedMotion } from "../../app/settings";
 import { playCue } from "../../app/sound";
+import { BackCloses } from "../../app/back";
 import { useL, useT } from "../../app/i18n";
 import { AnimatedNumber, signed } from "../../ui/AnimatedNumber";
 import { Button } from "../../ui/Button";
@@ -213,6 +214,7 @@ function EffectRow() {
                   </Popover.Trigger>
                   <Popover.Portal>
                     <Popover.Content sideOffset={6} collisionPadding={12} className="z-50 w-72 rounded-2xl border border-line-strong bg-surface-2 p-3 shadow-float outline-none">
+                      <BackCloses />
                       <div className="mb-1 flex items-center gap-2 font-display text-base text-ink">
                         <Icon size={15} /> {l(effectName(engine, sheet, e))}
                         {count > 1 && <span className="tnum text-sm text-ink-3">×{count}</span>}
@@ -251,7 +253,7 @@ function EffectRow() {
 }
 
 /** After damage while concentrating: roll the Con save, or record the result. */
-function ConcentrationCheck() {
+export function ConcentrationCheck() {
   const t = useT();
   const { sheet, state, conCheck, setConCheck, roll, push } = usePlay();
   if (conCheck === null || !state.concentration) return null;

@@ -2,6 +2,7 @@ import { AlertDialog } from "radix-ui";
 import { AnimatePresence, motion } from "motion/react";
 import type { ReactNode } from "react";
 import { create } from "zustand";
+import { useBackCloses } from "../app/back";
 import { useT } from "../app/i18n";
 import { Button } from "./Button";
 
@@ -33,6 +34,7 @@ export function ConfirmHost() {
     ask?.resolve(ok);
     useConfirm.setState({ ask: null });
   };
+  useBackCloses(!!ask, () => settle(false));
   return (
     <AlertDialog.Root open={!!ask} onOpenChange={(o) => !o && settle(false)}>
       <AnimatePresence>
